@@ -1,4 +1,5 @@
 import Lax998107.Diameter
+import Lax998107.GroupOrder
 import Lax998107Proofs.PolyVerified
 
 namespace Lax998107Proofs
