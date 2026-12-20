@@ -1,5 +1,7 @@
 # Polynomial diameter of alternating and symmetric groups
 
+Lean formalization by Matija Bucić.
+
 For some absolute $C>0$, every generating set of $A_n$ or $S_n$ gives a connected undirected Cayley graph of diameter at most $n^C$ for every $n\ge 3$. The [main statement](concepts/Lax998107/Diameter.lean) imports only Mathlib. The existential quantifier on $C$ precedes the degree, the choice of group and the generating set.
 
 ## Original source
