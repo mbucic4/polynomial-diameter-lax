@@ -2,6 +2,10 @@
 
 For some absolute $C>0$, every generating set of $A_n$ or $S_n$ gives a connected undirected Cayley graph of diameter at most $n^C$ for every $n\ge 3$. The [main statement](concepts/Lax998107/Diameter.lean) imports only Mathlib. The existential quantifier on $C$ precedes the degree, the choice of group and the generating set.
 
+## Original source
+
+Matija Bucić, Fankang He and Filip Kučerák, [*Polynomial diameter bounds for alternating and symmetric groups*](https://hexagonmath.org/2612.04299v2), Hexagon 2612.04299v2, 19 December 2026.
+
 ## Proof at a glance
 
 An arrow points from a result to a proof that uses it. The fifteen boxes correspond to the fifteen statements in the Lax proof network.
@@ -54,4 +58,4 @@ lax build --replay
 lax serve
 ```
 
-The Lean version and Mathlib revision are pinned in [manifest.yaml](manifest.yaml). The manuscript reference is *A proposed polynomial diameter bound for alternating groups*, Theorem 1 and Section 16.
+The Lean version and Mathlib revision are pinned in [manifest.yaml](manifest.yaml).

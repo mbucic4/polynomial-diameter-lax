@@ -6,7 +6,10 @@ title: "Polynomial diameter of alternating and symmetric groups"
 authors: []
 bibEntries:
   - |
-    @unpublished{PolynomialDiameter,
-      title = {A proposed polynomial diameter bound for alternating groups},
-      note = {Research draft for verification. Theorem 1 and Section 16.}
+    @misc{PolynomialDiameter,
+      author = {Bucić, Matija and He, Fankang and Kučerák, Filip},
+      title = {Polynomial diameter bounds for alternating and symmetric groups},
+      howpublished = {Hexagon 2612.04299v2},
+      year = {2026},
+      url = {https://hexagonmath.org/2612.04299v2}
     }
