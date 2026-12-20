@@ -87,20 +87,6 @@ lemma center_cost (G K : Kernel V) (hz : ∀ x p, ∑ z, G x p z = 0) :
     (ht.trans_eq (sum_congr rfl (fun z _ => hs _ _)))
 
 omit [DecidableEq V] in
-lemma center_sub (G K : Kernel V) (x : V) (p : Test V) (z : V) :
-    center G x p z - center K x p z =
-      center (fun i j v => G i j v - K i j v) x p z := by
-  unfold center mean
-  rw [sum_sub_distrib]
-  ring
-
-omit [DecidableEq V] in
-lemma center_dist (G K : Kernel V) : frob (center G) (center K) ≤ frob G K := by
-  refine sum_le_sum fun p _ => sum_le_sum fun x _ => ?_
-  simp only [center_sub]
-  exact center_squares (fun i j v => G i j v - K i j v) x p
-
-omit [DecidableEq V] in
 lemma center_op (K : Kernel V) (h : Operator K θ) (ht : 0 ≤ θ) :
     Operator (center K) θ := by
   intro u
@@ -129,7 +115,6 @@ lemma model_op (a b : ℝ) (u : V → V → ℝ) :
 
 end
 end Hexagon.Factor
-
 
 
 end
@@ -164,10 +149,6 @@ def vec (u : V → V → ℝ) : Pairs V :=
 lemma op_read (T : Pairs V →ₗ[ℝ] Triples V) : op (readOp T) = T := map_entries T
 
 lemma square_read (T : Pairs V →ₗ[ℝ] Pairs V) : square (readSq T) = T := map_entries T
-
-lemma vec_sq (u : V → V → ℝ) : ‖vec u‖^2 = ∑ x, ∑ z, u x z ^ 2 := by
-  rw [rows_sq,Fintype.sum_prod_type]
-  rfl
 
 lemma op_sq (G : Kernel V) (u : V → V → ℝ) :
     ‖op G (vec u)‖^2 = ∑ p, (∑ x, ∑ z, u x z*G x p z)^2 := by
@@ -208,7 +189,6 @@ lemma root_error [DecidableEq V] (G : Kernel V) (a b : ℝ) :
 
 end
 end Hexagon.Factor
-
 
 
 end
@@ -269,7 +249,6 @@ theorem matrix_input (G : (Fin r → V) → Kernel V)
 
 end
 end Hexagon.Factor
-
 
 
 end
@@ -467,94 +446,6 @@ end Hexagon
 
 end
 
--- HexLastBridge.lean
-section
-
-/-! # Combining the second and last ranges
-
-After lifting from one smaller action there is no further call to induction.
-The original accurate law at the starting radius remains available.
--/
-namespace Hexagon.Middle
-open Real Equiv WordBall BoundaryDecay Diameter
-variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
-    {W R D n : ℕ} {f : Perm V} {B C H c₀ : ℝ}
-
-theorem transfer (hw : 1 ≤ W) (hr : 1 ≤ R)
-    (hlog : log R ≤ log W + C*log n*gain n) (B : ℝ) :
-    reach n R B ≤ reach n W (C+B) := by
-  have hr' : 0 < (R:ℝ) := Nat.cast_pos.mpr hr
-  have hw' : 0 < (W:ℝ) := Nat.cast_pos.mpr hw
-  have h := exp_le_exp.mpr hlog
-  rw [exp_log hr',exp_add,exp_log hw'] at h
-  apply Nat.floor_mono
-  unfold budget
-  rw [add_mul,add_mul,exp_add,← mul_assoc]
-  exact mul_le_mul_of_nonneg_right h (exp_pos _).le
-
-theorem small_reach (h : Ready S) (hr : 1 ≤ R) (hs : Small S R) (hB : 400 ≤ B) :
-    Covers S (reach (Fintype.card V) R B) := by
-  refine (small_covers h hr hs).mono (Nat.le_floor ?_)
-  rw [Nat.cast_mul]
-  exact mul_le_mul_of_nonneg_left ((Nat.cast_le.mpr
-    (power_cost (b := 400) h.large (by exact_mod_cast hB))).trans
-    (Nat.floor_le (exp_pos _).le)) (Nat.cast_nonneg _)
-
-theorem prepare (h : Ready S) (ha : 100000 ≤ log (log (Fintype.card V)))
-    (hH : 10^30 ≤ H) (hw : 1 ≤ W) (hT : H*log (Fintype.card V) ≤ exponent S W)
-    (hf : f ∈ ball S W) (hlo : (Fintype.card V:ℝ)^((49:ℝ)/100) ≤ (fixed f).card)
-    (hup : ((fixed f).card:ℝ) ≤ (Fintype.card V:ℝ)^((999:ℝ)/1000))
-    (hd : (100/alpha)*log (Fintype.card V) ≤ D) (hdn : D ≤ Fintype.card V)
-    (hdt : (D:ℝ) ≤ target (Fintype.card V)) (hr : Sixteen.Ready S W D)
-    (hC : 0 ≤ C) (ih : Induction V H C) :
-    let n := Fintype.card V
-    ∃ R : ℕ, W ≤ R ∧ log R ≤ log W + (10^27+999/1000*C)*log n*gain n ∧
-      (Small S R ∨ target n ≤ exponent S R) := by
-  intro n
-  have hn : 9 ≤ n := le_trans (by decide) h.degree
-  have hL : 100000000 ≤ log n := h.large
-  have hl : 0 < log n := by linarith only [hL]
-  obtain ⟨U,hu,hlog,ht⟩ := run h.symm hn hL ha hH hw hT hf hlo hup hd hdn hdt hr
-  have hg := gain_large hL
-  have hb : log U + log n + 999/1000*C*log n*gain n ≤
-      log W + (10^27+999/1000*C)*log n*gain n := by
-    change log U ≤ log W + 10^26*log n at hlog
-    linarith only [hlog,hl,mul_le_mul_of_nonneg_left hg hl.le]
-  have hb' : log U ≤ log W + (10^27+999/1000*C)*log n*gain n := by
-    have hpos : 0 ≤ gain n := zero_le_one.trans hg
-    linarith only [hb,hl,show 0 ≤ C*log n*gain n by positivity]
-  rcases ht with hs | hc | ht'
-  · exact ⟨U,hu,hb',Or.inl hs⟩
-  · obtain ⟨X,hx,hcost,hgain⟩ := lift hL ha (hw.trans hu) hC hc ih
-    exact ⟨X,hu.trans hx,hcost.trans hb,Or.inr hgain⟩
-  · exact ⟨U,hu,hb',Or.inr ht'⟩
-
-/-- From a retained word and a law to the final radius. The input on
-prefixes is asked for only after reaching the last volume threshold. -/
-theorem after_word (h : Ready S) (ha : 100000 ≤ log (log (Fintype.card V)))
-    (hH : 10^30 ≤ H) (hw : 1 ≤ W) (hT : H*log (Fintype.card V) ≤ exponent S W)
-    (hf : f ∈ ball S W) (hlo : (Fintype.card V:ℝ)^((49:ℝ)/100) ≤ (fixed f).card)
-    (hup : ((fixed f).card:ℝ) ≤ (Fintype.card V:ℝ)^((999:ℝ)/1000))
-    (hd : (100/alpha)*log (Fintype.card V) ≤ D) (hdn : D ≤ Fintype.card V)
-    (hdt : (D:ℝ) ≤ target (Fintype.card V)) (hr : Sixteen.Ready S W D)
-    (hC : 0 ≤ C) (ih : Induction V H C) (hc : 0 < c₀)
-    (hp : ∀ U, W ≤ U → target (Fintype.card V) ≤ exponent S U → Sixteen.Ready S U D →
-      Last.PrefixInput S U (1/log (log (Fintype.card V))) c₀) :
-    Covers S (reach (Fintype.card V) W (10^27+999/1000*C+Last.cost (Last.coefficient c₀))) := by
-  obtain ⟨R,hwR,hlog,hend⟩ := prepare h ha hH hw hT hf hlo hup hd hdn hdt hr hC ih
-  have hR := hw.trans hwR
-  refine Covers.mono ?_ (transfer hw hR hlog (Last.cost (Last.coefficient c₀)))
-  rcases hend with hs | ht
-  · apply small_reach h hR hs
-    have hc' := Last.coefficient_pos hc
-    unfold Last.cost
-    linarith only [show 0 < (2+Last.coefficient c₀)/Last.coefficient c₀ by positivity]
-  · exact Last.reach_of_prefix h hR hc ht (hp R hwR ht (hr.mono hwR le_rfl hdn))
-
-end Hexagon.Middle
-
-end
-
 -- HexLastHub.lean
 section
 
@@ -614,30 +505,8 @@ theorem Frame.nine_le (h : Frame S) : 9 ≤ Fintype.card V :=
 theorem Frame.pos (h : Frame S) : 0 < log (Fintype.card V) := by
   linarith only [h.large]
 
-theorem Frame.small (h : Frame S) (hr : 1 ≤ R) (hs : Small S R) (hB : 400 ≤ B) :
-    Covers S (reach (Fintype.card V) R B) := by
-  obtain ⟨a,ha,hne,hsize⟩ := hs
-  refine Covers.mono (proposition_three h.symm h.nine h.degree R hr a ha hne hsize) (Nat.le_floor ?_)
-  rw [Nat.cast_mul]
-  exact mul_le_mul_of_nonneg_left ((Nat.cast_le.mpr
-    (power_cost (b := 400) h.large (by exact_mod_cast hB))).trans
-    (Nat.floor_le (exp_pos _).le)) (Nat.cast_nonneg _)
-
-theorem Frame.increase (h : Frame S) (hab : A ≤ B) :
-    reach (Fintype.card V) W A ≤ reach (Fintype.card V) W B := by
-  apply Nat.floor_mono
-  apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-  exact exp_le_exp.mpr (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hab h.pos.le)
-    (zero_le_one.trans (gain_large h.large)))
-
 theorem Recurse.specialize (ih : Recurse V H C) : Middle.Induction V H C :=
   fun Y P hy hlt _ _ => ih Y P hy hlt
-
-theorem Frame.cost (h : Frame S) (hw : 1 ≤ W) (hr : W ≤ R)
-    (hlog : log R ≤ log W + A*log (Fintype.card V)*gain (Fintype.card V))
-    (hcost : A+B ≤ C) (hc : Covers S (reach (Fintype.card V) R B)) :
-    Covers S (reach (Fintype.card V) W C) :=
-  hc.mono ((Middle.transfer hw (hw.trans hr) hlog B).trans (h.increase hcost))
 
 end
 end Hexagon.Induct
@@ -716,30 +585,6 @@ theorem forced_order (e : Blocks m ↪ V) (g : Perm V)
   have ha := Fin.natCast_eq_zero.mp ht
   rwa [show i.val+1 = d by unfold i; simp; omega] at ha
 
-theorem large_word (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hL : 100000000 ≤ log (Fintype.card V)) (hd : ⌈log (Fintype.card V)^4⌉₊ ≤ D)
-    (hn : D ≤ Fintype.card V) (hr : Sixteen.Ready S W D) :
-    ∃ g ∈ ball S (2*W), Fintype.card V < orderOf g := by
-  let m := ⌈10*log (Fintype.card V)⌉₊
-  obtain ⟨h₁,h₂⟩ := many_lengths (m:=m) hL rfl
-  let k := Fintype.card (Blocks m)
-  have hkm : k ≤ D := (blocks_fit m).trans (h₂.trans hd)
-  have hm : 0 < m := Nat.ceil_pos.mpr (by linarith only [hL])
-  have hk : 1 ≤ k := Fintype.card_pos_iff.mpr ⟨⟨⟨0,hm⟩,0⟩⟩
-  obtain ⟨σ,hσ,_,ha⟩ := hr.mono le_rfl hkm hn
-  obtain ⟨e⟩ : Nonempty (Blocks m ↪ V) :=
-    Function.Embedding.nonempty_of_card_le (hkm.trans hn)
-  let b : Fin k ≃ Blocks m := (Fintype.equivFin _).symm
-  let τ : Perm (Blocks m) := Equiv.sigmaCongrRight (fun i => Equiv.addRight (1:Fin (i.val+1)))
-  obtain ⟨g,hg,hgp⟩ := reach_accurate hs hk hσ ha
-    (b.toEmbedding.trans e) ((b.trans τ).toEmbedding.trans e)
-  refine ⟨g,hg,h₁.trans_le (Nat.le_of_dvd (orderOf_pos _) (forced_order e g ?_))⟩
-  intro i j
-  obtain ⟨x,hx⟩ := b.surjective ⟨i,j⟩
-  have h : g (e (b x)) = e (τ (b x)) := hgp x
-  rw [hx] at h
-  exact h
-
 end Hexagon.Middle
 
 end
@@ -793,79 +638,8 @@ def LemmaSeven : Prop :=
       ∀ i : ℕ, (i:ℝ) ≤ (1-(log (exponent S R)/log n)/100000000/4)*exponent S R →
       law S R i
 
-theorem error_small {n : ℕ} (hL : 100000000 ≤ log n) :
-    error n ≤ (n:ℝ)^(-100:ℝ) := by
-  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr ((by decide : 0 < 2).trans_le (Sixteen.two_le n hL))
-  rw [error,rpow_def_of_pos hn,exp_le_exp]
-  nlinarith only [hL]
-
 end
 end Hexagon.Anchor
-
-end
-
--- HexLastPeriod.lean
-section
-
-/-! # A power with many fixed points
-
-If every period class has size below X, then every period is below X
-and there are at most X classes. Use X² ≤ n. -/
-namespace Hexagon.Middle
-open Finset Equiv Real WordBall Seventeen BoundaryDecay
-variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
-    {W D : ℕ}
-
-theorem frequent_period (g : Perm V) (hn : 1 ≤ Fintype.card V)
-    {X : ℝ} (hx : 0 ≤ X) (hsq : X^2 ≤ Fintype.card V) :
-    ∃ d : ℕ, 1 ≤ d ∧ d ≤ Fintype.card V ∧ X ≤ ((fixed (g^d)).card:ℝ) := by
-  let f (x : V) := orderOf (g.cycleOf x)
-  let D := univ.image f
-  let w (d : ℕ) := (univ.filter fun x => f x = d).card
-  have hD : D.Nonempty := by
-    obtain ⟨x⟩ := Fintype.card_pos_iff.mp hn
-    exact ⟨f x,mem_image_of_mem f (mem_univ x)⟩
-  have hd (d) (hd : d ∈ D) : 1 ≤ d ∧ d ≤ Fintype.card V ∧ d ≤ w d := by
-    obtain ⟨x,_,rfl⟩ := mem_image.mp hd
-    exact ⟨orderOf_pos _,period_le _ _,by simpa [w,f] using period_class g 0 x (by simp)⟩
-  have hs (d) : w d ≤ (fixed (g^d)).card := by
-    refine card_le_card fun x h => mem_filter.mpr ⟨mem_univ _,(power_fixes g x d).mpr ?_⟩
-    exact (mem_filter.mp h).2.dvd
-  by_contra! he
-  have hu (d) (h : d ∈ D) : (w d:ℝ) < X :=
-    (Nat.cast_le.mpr (hs d)).trans_lt (he d (hd d h).1 (hd d h).2.1)
-  have hsub : D ⊆ Icc 1 ⌊X⌋₊ := fun d h =>
-    mem_Icc.mpr ⟨(hd d h).1,Nat.le_floor ((Nat.cast_le.mpr (hd d h).2.2).trans (hu d h).le)⟩
-  have hc : D.card ≤ ⌊X⌋₊ := by simpa using card_le_card hsub
-  have heq : (∑ d ∈ D, w d) = Fintype.card V := by
-    unfold w
-    rw [sum_card_fiberwise_eq_card_filter,filter_eq_self.mpr (fun x h => mem_image_of_mem _ h),
-      card_univ]
-  have hc' := (Nat.cast_le.mpr hc).trans (Nat.floor_le hx)
-  exact hsq.not_gt (calc
-    (Fintype.card V:ℝ) = ∑ d ∈ D, (w d:ℝ) := by exact_mod_cast heq.symm
-    _ < ∑ _d ∈ D, X := sum_lt_sum_of_nonempty hD hu
-    _ = (D.card:ℝ)*X := by rw [sum_const,nsmul_eq_mul]
-    _ ≤ X^2 := by rw [sq]; exact mul_le_mul_of_nonneg_right hc' hx)
-
-theorem powered_word (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hL : 100000000 ≤ log (Fintype.card V)) (hd : ⌈log (Fintype.card V)^4⌉₊ ≤ D)
-    (hn : D ≤ Fintype.card V) (hr : Sixteen.Ready S W D) :
-    let n := Fintype.card V
-    ∃ g ∈ ball S (2*W*n), g ≠ 1 ∧ (n:ℝ)^((49:ℝ)/100) ≤ (fixed g).card := by
-  intro n
-  have hn' : 1 ≤ n := le_trans (by decide) (Five.n_of_log _ hL)
-  have hp : 1 ≤ (n:ℝ) := by exact_mod_cast hn'
-  obtain ⟨g,hg,ho⟩ := large_word hs hL hd hn hr
-  have hpow : ((n:ℝ)^((49:ℝ)/100))^2 ≤ (n:ℝ) := by
-    rw [← Real.rpow_mul_natCast (Nat.cast_nonneg _)]
-    exact (rpow_le_rpow_of_exponent_le hp (by norm_num : (49:ℝ)/100*(2:ℕ) ≤ 1)).trans_eq
-      (rpow_one _)
-  obtain ⟨d,h₁,h₂,hf⟩ := frequent_period g hn' (by positivity) hpow
-  exact ⟨g^d,ball_mono (Nat.mul_le_mul_left _ h₂) (word_power hg d),
-    fun h => (h₂.trans_lt ho).not_ge (Nat.le_of_dvd h₁ (orderOf_dvd_iff_pow_eq_one.mpr h)),hf⟩
-
-end Hexagon.Middle
 
 end
 
@@ -923,49 +697,6 @@ theorem mark_bounds (h : Frame S) :
     rw [sq_sqrt (by positivity)] at hn
     linarith only [hn,sq_nonneg (log L)]
   linarith only [hh,mul_le_mul_of_nonneg_right ht (by linarith only [ha] : 0 ≤ log L)]
-
-theorem word_radius (n W : ℕ) (hn : 9 ≤ n) :
-    2*W*n ≤ W*n^4 ∧ ⌊3*((2*W*n:ℕ):ℝ)*log n⌋₊ ≤ W*n^4 := by
-  have h : 6 ≤ n^2 := by nlinarith
-  have hu : 6*W*n*n ≤ W*n^4 := by
-    calc
-      _ = W*n^2*6 := by ring
-      _ ≤ W*n^2*n^2 := Nat.mul_le_mul_left _ h
-      _ = _ := by ring
-  refine ⟨le_trans ?_ hu,Nat.floor_le_of_le ?_⟩
-  · exact (Nat.mul_le_mul_right n (Nat.mul_le_mul_right W (by decide : 2 ≤ 6))).trans
-      (Nat.le_mul_of_pos_right _ (by omega))
-  · have hp : (0:ℝ) < n := Nat.cast_pos.mpr (by omega)
-    have hc := Nat.cast_le (α:=ℝ) |>.mpr hu
-    push_cast at *
-    refine le_trans (mul_le_mul_of_nonneg_left ((log_le_sub_one_of_pos hp).trans
-      (sub_le_self _ zero_le_one)) (by positivity)) ?_
-    exact (by ring_nf; linarith only [hc])
-
-theorem retained (h : Frame S) (hr : Sixteen.Ready S W (mark (Fintype.card V))) :
-    let n := Fintype.card V
-    let R := W*n^4
-    Small S R ∨ ∃ f ∈ ball S R, (n:ℝ)^((49:ℝ)/100) ≤ (fixed f).card ∧
-      ((fixed f).card:ℝ) ≤ (n:ℝ)^((999:ℝ)/1000) := by
-  intro n R
-  obtain ⟨hL,hb,hd,_⟩ := mark_bounds h
-  obtain ⟨g,hg,he,hlo⟩ := powered_word h.symm h.large le_rfl hd hr
-  obtain ⟨h₁,h₂⟩ := word_radius n W h.nine_le
-  by_cases hmov : 51*n < 100*g.support.card
-  swap
-  · exact Or.inl ⟨g,ball_mono h₁ hg,he,le_of_not_gt hmov⟩
-  right
-  by_cases hu : ((fixed g).card:ℝ) ≤ (n:ℝ)^((999:ℝ)/1000)
-  · exact ⟨g,ball_mono h₁ hg,hlo,hu⟩
-  obtain ⟨p,hp,_,ha⟩ := hr
-  have hn : 9 ≤ n := h.nine_le
-  have hc : W ≤ 2*W*n := (by omega : W ≤ 2*W).trans (Nat.le_mul_of_pos_right _ (by omega))
-  rw [show g.support = univ.filter (fun x => g x ≠ x) by ext; simp] at hmov
-  obtain ⟨f,hf,hf₁,hf₂⟩ := lemma_fifteen_of_accurate h.symm h.large p hp hc
-    (hL.trans (Nat.cast_le.mpr hb)) hd ha g hg (lt_of_not_ge hu) hmov
-  have hn' : 1 ≤ (n:ℝ) := by exact_mod_cast (show 1 ≤ n by omega)
-  exact ⟨f,ball_mono h₂ hf,(rpow_le_rpow_of_exponent_le hn' (by norm_num :
-    (49:ℝ)/100 ≤ 98/100)).trans hf₁,hf₂⟩
 
 end Hexagon.Induct
 
@@ -1354,44 +1085,6 @@ theorem up_to_mark (h : Frame S) (hw : 1 ≤ W)
       by simpa only [log_one,zero_add] using hgap⟩
   · exact Or.inl ⟨rad R L 10,by omega,hc,Or.inr hfull⟩
 
-theorem middle_end (h : Frame S) (hw : 1 ≤ W)
-    (hH : 10^30 ≤ H) (hT : H*log (Fintype.card V) ≤ exponent S W)
-    (hr : Sixteen.Ready S W (mark (Fintype.card V))) (hC : 0 ≤ C) (ih : Recurse V H C) :
-    let n := Fintype.card V
-    ∃ R : ℕ, W ≤ R ∧ log R ≤ log W + (10^27+999/1000*C)*log n*gain n ∧
-      (Small S R ∨ Middle.target n ≤ exponent S R) := by
-  intro n
-  let U := W*n^4
-  have hn : 9 ≤ n := h.nine_le
-  have hL : 100000000 ≤ log n := h.large
-  have hl : 0 < log n := h.pos
-  have hW : W ≤ U := Nat.le_mul_of_pos_right _ (pow_pos (by omega) _)
-  have hU := hw.trans hW
-  have hlog : log U = log W + 4*log n := by
-    rw [show U = W*n^4 from rfl,Nat.cast_mul,Nat.cast_pow,log_mul (by positivity)
-      (by positivity),log_pow,Nat.cast_ofNat]
-  obtain ⟨_,hb,hm,_,hmt,_⟩ := mark_bounds h
-  have hbase : (100/alpha)*log n ≤ (base n:ℝ) := Nat.le_ceil _
-  have hd := hbase.trans (Nat.cast_le.mpr hb)
-  have hg := gain_large hL
-  have hp : 0 ≤ gain n := zero_le_one.trans hg
-  have hcost : log U + 10^26*log n + log n + 999/1000*C*log n*gain n ≤
-      log W + (10^27+999/1000*C)*log n*gain n := by
-    linarith only [hlog,hl,mul_le_mul_of_nonneg_left hg hl.le]
-  have hcost' : log U + 10^26*log n ≤ log W + (10^27+999/1000*C)*log n*gain n := by
-    linarith only [hcost,hl,show 0 ≤ C*log n*gain n by positivity]
-  rcases retained h hr with hs|⟨f,hf,hlo,hup⟩
-  · exact ⟨U,hW,by linarith only [hcost',hl],Or.inl hs⟩
-  obtain ⟨R,hR,hc,he⟩ := run h.symm hn hL h.logs hH hU
-    (hT.trans (exp_mono S hL hW)) hf hlo hup hd hm hmt (hr.mono hW le_rfl hm)
-  change log R ≤ log U + 10^26*log n at hc
-  rcases he with hs|hc'|hg'
-  · exact ⟨R,hW.trans hR,hc.trans hcost',Or.inl hs⟩
-  · obtain ⟨X,hx,hX,hgain⟩ := lift hL h.logs (hU.trans hR) hC hc' ih.specialize
-    change log X ≤ log R + log n + 999/1000*C*log n*gain n at hX
-    exact ⟨X,hW.trans (hR.trans hx),by linarith only [hc,hcost,hX],Or.inr hgain⟩
-  · exact ⟨R,hW.trans hR,hc.trans hcost',Or.inr hg'⟩
-
 end Hexagon.Induct
 
 end
@@ -1407,7 +1100,7 @@ space survives both relabelling and averaging over supersets. -/
 
 namespace Hexagon.Pairing
 open Finset LowDegree PrefixMixing MatrixTransfer WordBall
-open Law Law.Prob StepBridge TupleSplit Complement Ten
+open Law Law.Prob StepBridge TupleSplit _root_.Lax998107Proofs.Complement Ten
 open WordBall
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {i m : ℕ}
@@ -1466,7 +1159,6 @@ private lemma row_const {x : Tuple V i} {v : V} (hv : v ∈ outside x)
       f (TupleSplit.join x (fun _ : Fin 1 => v) (valid_one (z := fun _ => v) hv)) := by
   unfold rowTest
   rw [dif_pos (valid_one (z := fun _ => v) hv)]
-
 
 
 omit [DecidableEq V] in

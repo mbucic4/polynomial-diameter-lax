@@ -119,11 +119,6 @@ lemma turn_apply (g a : Perm X) (j : ℕ) (z : X) :
     ((g*a*g⁻¹)^j) z = g ((a^j) (g⁻¹ z)) := by
   rw [turn_power,Perm.mul_apply,Perm.mul_apply]
 
-omit [Fintype X] [DecidableEq X] in
-lemma turn_fix (g a : Perm X) (z : X) (hz : a z = z) :
-    (g*a*g⁻¹) (g z) = g z := by
-  rw [Perm.mul_apply,Perm.mul_apply,show g⁻¹ (g z) = z from g.symm_apply_apply z,hz]
-
 theorem Realized.advance (h : Realized S W x y C V p f) (hd : D ⊆ C)
     (ha : g*a*g⁻¹ ∈ letters S W x y D) (k : ℕ) :
     Realized S W x y D V p (smear k a f g) := by
@@ -737,90 +732,7 @@ section Small
 variable {J E : Type*} [Fintype J] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] (A : Action J E) (p : J → ℝ) {D d : ℕ} {M δ : ℝ}
 
-/-- The displacement estimate contradicts the growth of the second
-moment after D steps. No symmetry of the distribution is needed. -/
-theorem small_moment (hd : finrank ℝ E ≤ d) (h41 : Relations A D δ)
-    (he : δ ≤ 1/100) (hM : 1 ≤ M) (hc : ((41^(d^2) : ℕ) : ℝ) ≤ M)
-    (ht : 4*M^4 < (D : ℝ)) (hm : 4*M^2*δ ≤ 1)
-    (hp : ∀ a, 0 ≤ p a) (hu : ∑ a, p a = 1)
-    (hs : ∀ a, ‖A.step a‖ ≤ M)
-    (hμ : ‖∑ a, p a • A.step a‖ ≤ δ) (hv : 2 ≤ ∑ a, p a * ‖A.step a‖^2) : False := by
-  have hbound (w : List J) (hw : w.length ≤ D) : ‖A.shift w‖ ≤ 2*M^2 := by
-    have hn := zero_le_one.trans hM
-    refine (short_displacement A hd h41 he hn hs w hw).trans ?_
-    linarith only [mul_le_mul_of_nonneg_right hc hn,he,one_le_pow₀ hM (n := 2)]
-  have hx := A.bounded_moment p hp hu hμ hv D hbound
-  have hy := mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg D)
-  linarith only [hx,hy,ht]
-
 end Small
-end HexRotation
-
-end
-
--- HexRotationSmall.lean
-section
-
-/-! # Lemma 19 through dimension 10^14 at the manuscript scales
-
-It suffices to test (41) on words of length at most twice the
-integer part of M^6. -/
-namespace HexRotation
-open Real Module RotationWord
-variable {M A₀ : ℝ} {d : ℕ}
-
-private lemma small_scales (hM : 10 ≤ M) :
-    M^(-100000 : ℝ) ≤ 1/100 ∧ 4*M^2*M^(-100000 : ℝ) ≤ 1 ∧
-    4*M^4 < (⌊M^6⌋₊ : ℝ) ∧ (2:ℝ)*M^6 ≤ M^30000 := by
-  have hp : 0 < M := by linarith only [hM]
-  have h1 : 1 ≤ M := by linarith only [hM]
-  have h2 : 100 ≤ M^2 := (by norm_num : (100:ℝ) ≤ 10^2).trans
-    (pow_le_pow_left₀ (by norm_num) hM _)
-  have h4 := pow_le_pow_right₀ h1 (by decide : 2 ≤ 4)
-  have he : M^(-100000 : ℝ) ≤ 1/M^4 := calc
-    _ ≤ M^(-4 : ℝ) := rpow_le_rpow_of_exponent_le h1 (by norm_num)
-    _ = 1/M^4 := by rw [rpow_neg hp.le,one_div]; norm_cast
-  refine ⟨he.trans (one_div_le_one_div_of_le (by norm_num) (h2.trans h4)),?_,?_,?_⟩
-  · refine (mul_le_mul_of_nonneg_left he (by positivity)).trans ?_
-    rw [← mul_div_assoc,mul_one,div_le_iff₀ (by positivity),one_mul]
-    linarith only [mul_le_mul_of_nonneg_right h2 (sq_nonneg M),sq_nonneg M]
-  · linarith only [mul_le_mul_of_nonneg_right h2 (pow_nonneg hp.le 4),h2,h4,
-      Nat.lt_floor_add_one (M^6)]
-  · calc
-      _ ≤ M^7 := by
-        rw [pow_succ M 6,mul_comm]
-        exact mul_le_mul_of_nonneg_left (by linarith only [hM]) (by positivity)
-      _ ≤ _ := pow_le_pow_right₀ h1 (by decide)
-
-theorem lemma_nineteen_small {J E : Type*} [Fintype J] [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] (A : Action J E) (p : J → ℝ)
-    (hd : finrank ℝ E ≤ d) (h1 : 1 ≤ d) (hs : d ≤ 10^14)
-    (hp : 0 < M) (hc : 10^30 ≤ A₀) (hl : A₀*d ≤ log M)
-    (hw : ∀ a, 0 ≤ p a) (ht : ∑ a, p a = 1)
-    (hj : ∀ a, ‖A.step a‖ ≤ M)
-    (hm : ‖∑ a, p a • A.step a‖ ≤ M^(-100000 : ℝ))
-    (hv : 2 ≤ ∑ a, p a * ‖A.step a‖^2)
-    (h41 : ∀ w : List J, (w.length : ℝ) ≤ M^30000 → gap (A.rot w) 1 ≤ 1/10 →
-      gap (A.rot w) 1 + ‖A.shift w‖ ≤ M^(-100000 : ℝ)) : False := by
-  have h1' : 1 ≤ (d : ℝ) := by exact_mod_cast h1
-  have hs' : (d : ℝ) ≤ 10^14 := by exact_mod_cast hs
-  have hM : 10 ≤ M := by
-    linarith only [hc,hl,log_le_sub_one_of_pos hp,
-      le_mul_of_one_le_right (show 0 ≤ A₀ by linarith only [hc]) h1']
-  have hbudget : ((41^(d^2) : ℕ) : ℝ) ≤ M := by
-    apply power_budget hp
-    rw [Nat.cast_pow]
-    have hlow : (d:ℝ) * log 41 ≤ A₀ := by
-      linarith only [hc,hs',mul_le_mul_of_nonneg_left
-        (log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 41)) (Nat.cast_nonneg d)]
-    linarith only [hl,mul_le_mul_of_nonneg_right hlow (Nat.cast_nonneg d)]
-  obtain ⟨he,hμ,hD,hR⟩ := small_scales hM
-  refine small_moment A p hd ?_ he (by linarith only [hM]) hbudget hD hμ hw ht hj hm hv
-  intro w hw'
-  have hh : (w.length : ℝ) ≤ 2*(⌊M^6⌋₊ : ℝ) := by exact_mod_cast hw'
-  exact h41 w (hh.trans ((mul_le_mul_of_nonneg_left (Nat.floor_le (by positivity))
-    (by norm_num)).trans hR))
-
 end HexRotation
 
 end
@@ -939,37 +851,6 @@ structure Spread (A : Action J E) (w : J → ℝ) (D d : ℕ) (u h k : ℝ) : Pr
   mean : ‖∑ a, w a • A.step a‖ ≤ 1/(D:ℝ)^8
   variance : 2/5*((d:ℝ)*h) ≤ ∑ a, w a * ‖A.step a‖^2
   direction : ∀ x : E, (∑ a, w a * ⟪x,A.step a⟫^2) ≤ 7*k*‖x‖^2
-
-theorem Spread.normalized (m : Spread A w D d u h k)
-    (b : Budget n D u) (hp : 1 ≤ p) (hd : 4000*(p:ℝ)*k ≤ d*h)
-    {t : ℝ} (hu : ‖t‖ ≤ u) (ht : t^2*((d:ℝ)*h) = 8) :
-    Hyp w (fun a => t • A.step a) D p (u^2) := by
-  have h₀ := b.pos
-  refine ⟨m.nn,m.total,hp,one_le_pow₀ b.one,?_,?_,?_,?_⟩
-  · intro a _
-    rw [norm_smul,sq]
-    exact mul_le_mul hu (m.jump a) (norm_nonneg _) h₀.le
-  · have he : (∑ a, w a • t • A.step a) = t • ∑ a, w a • A.step a := by
-      rw [smul_sum]
-      exact sum_congr rfl fun a _ => smul_comm _ _ _
-    rw [he,norm_smul]
-    exact (mul_le_mul_of_nonneg_left (mul_le_mul hu m.mean (norm_nonneg _) h₀.le)
-      (by positivity)).trans b.drift
-  · have he (a : J) : w a * ‖t • A.step a‖^2 = t^2*(w a * ‖A.step a‖^2) := by
-      rw [norm_smul,Real.norm_eq_abs,mul_pow,sq_abs]
-      ring
-    simp only [he,← mul_sum]
-    linarith only [mul_le_mul_of_nonneg_left m.variance (sq_nonneg t),ht]
-  · intro x
-    have he (a : J) : w a * ⟪x,t • A.step a⟫^2 = t^2*(w a * ⟪x,A.step a⟫^2) := by
-      rw [real_inner_smul_right]
-      ring
-    simp only [he,← mul_sum]
-    refine (mul_le_mul_of_nonneg_left (m.direction x) (sq_nonneg t)).trans ?_
-    have hp' : (0:ℝ) < p := Nat.cast_pos.mpr hp
-    apply (le_div_iff₀ (by positivity : 0 < 50*(p:ℝ))).mpr
-    linarith only [mul_le_mul_of_nonneg_right hd (show 0 ≤ t^2*‖x‖^2 by positivity),
-      congrArg (fun z => z*‖x‖^2) ht,sq_nonneg ‖x‖]
 
 end
 end Hexagon

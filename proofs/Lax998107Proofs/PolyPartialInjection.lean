@@ -1383,27 +1383,6 @@ theorem partial_injection_raw (hw : Partial w) (hu : ∀ x, ¬ Injective x → u
     (fun _ h => loop_product h₁ hτ hl' hf (Nat.cast_nonneg _) h)
     (fun _ h => edge_product h₁ hl h)
 
-theorem partial_injection {u : (Fin s → V) → ℝ} [DecidableRel w] (hw : Partial w)
-    (hu : ∀ x, ¬ Injective x → u x = 0) (hz : Harmonic u) (ht : (∑ x, u x ^ 2) ≤ 1)
-    (hn : n + 8*s ≤ 4*Fintype.card V) (hn' : 0 < n)
-    (hτ : 0 < τ) (hτ' : τ ≤ 1) (hl : 10000 ≤ log n) (hl' : 100 ≤ τ * log n)
-    (hs : 1 ≤ s) (hs' : (s:ℝ) ≤ (n:ℝ)^((1:ℝ)/10000))
-    (hf : ((univ.filter fun v => w v v).card:ℝ) ≤ (n:ℝ)^(1-τ)) :
-    (Prob.unif V).E (fun p => (∑ x, ∑ y,
-      if ∀ i, w (p (x i)) (p (y i)) then u x*u y else 0)^2) ≤
-        (n:ℝ)^(-τ*(s:ℝ)/1000) := by
-  have he : fixedSet w = univ.filter (fun v => w v v) := by ext; simp [fixedSet]
-  rw [← he] at hf
-  have hh := partial_injection_raw hw hu hz ht (by rwa [Fintype.card_fin]) hn'
-    hτ hτ' hl hl' (by rwa [Fintype.card_fin]) (by rwa [Fintype.card_fin]) hf
-  rw [Fintype.card_fin] at hh
-  have eq (p : Perm V) : (∑ x, ∑ y, if ∀ i, w (p (x i)) (p (y i)) then u x*u y else 0) =
-      coeff w u p := by
-    refine sum_congr rfl fun x _ => sum_congr rfl fun y _ => ?_
-    by_cases h : ∀ i, w (p (x i)) (p (y i)) <;> simp [event,Meets,h]
-  simp_rw [eq]
-  exact hh
-
 end
 end PolyDiam.Arrow
 

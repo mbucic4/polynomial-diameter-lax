@@ -146,18 +146,6 @@ theorem mixture_scalar_le (hn : 2 ≤ Fintype.card V)
   rw [add_comm d]
   exact (abs_add_le _ _).trans (add_le_add hsum ((abs_of_nonneg hd).le.trans ha))
 
-theorem mixture_sq_le (hn : 2 ≤ Fintype.card V)
-    (d a : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V) (F : ℕ)
-    (hd : 0 ≤ d) (ha : d ≤ a) (hb : ∀ j, 0 ≤ b j) (ht : ∑ j, b j ≤ 1)
-    (hF : ∀ j, b j ≠ 0 → (fixed (w j)).card ≤ F)
-    (f : V → ℝ) (hf : (∑ x, f x) = 0) :
-    (∑ x, mixture d b w f x ^ 2) ≤
-      ((F + 1 : ℝ) / ((Fintype.card V : ℝ) - 1) + a)^2 * ∑ x, f x ^ 2 := by
-  have h := mixture_scalar_le hn d a b w F hd ha hb ht hF
-  simp only [mixture_eq hn d b w f hf,mul_pow,← mul_sum]
-  apply mul_le_mul_of_nonneg_right _ (by positivity)
-  simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) h 2
-
 open LowDegree InvariantMixture
 
 /-- For the one-letter kernel used by the entrywise expansion, invariance
@@ -231,7 +219,7 @@ end
 section
 
 /-! ## The one-point bound (10) for the invariant field of a word ball -/
-open Finset LowDegree MatrixTransfer Complement BoundaryDecay InvariantMixture
+open Finset LowDegree MatrixTransfer _root_.Lax998107Proofs.Complement BoundaryDecay InvariantMixture
 namespace OnePoint
 noncomputable section
 
@@ -239,47 +227,6 @@ variable {V Ω : Type*} [Fintype V] [DecidableEq V] [Fintype Ω]
 
 def point (v : V) : Tuple V 1 :=
   ⟨fun _ => v,fun _ _ _ => Subsingleton.elim _ _⟩
-
-omit [Fintype V] [DecidableEq V] in
-theorem point_eq (x y : V) : point x = point y ↔ x = y :=
-  ⟨fun h => congrArg (fun z : Tuple V 1 => z 0) h,congrArg point⟩
-
-omit [Fintype V] [DecidableEq V] in
-theorem point_perm (p : Equiv.Perm V) (x : V) : onTuple 1 p (point x) = point (p x) :=
-  Function.Embedding.ext fun _ => rfl
-
-/-- At a single coordinate, apply the invariant matrix after an arbitrary
-relabeling of both indices. -/
-theorem row (d : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V)
-    (f : V → ℝ) (x : V) (h : Equiv.Perm V) :
-    (∑ y : V, kernel d b w (point (h x)) (point (h y)) * f y) =
-      d * f x + ∑ j, b j * f (h.symm (w j (h x))) := by
-  have he (j : Ω) (y : V) : w j (h x) = h y ↔ h.symm (w j (h x)) = y :=
-    h.symm_apply_eq.symm
-  simp only [kernel,point_perm,point_eq,Equiv.apply_eq_iff_eq,he,add_mul,
-    sum_add_distrib,sum_mul,ite_mul,zero_mul,sum_ite_eq,mem_univ,↓reduceIte]
-  rw [sum_comm]
-  simp
-
-theorem row_average (K : V → V → ℝ) (d : ℝ) (b : Ω → ℝ) (w : Ω → Equiv.Perm V)
-    (hk : ∀ x y, K x y = kernel d b w (point x) (point y))
-    (hi : ∀ (h : Equiv.Perm V) x y, K (h x) (h y) = K x y) (f : V → ℝ) (x : V) :
-    (∑ y, K x y * f y) = SingleLetter.mixture d b w f x := by
-  have hT (h : Equiv.Perm V) : (∑ y, K x y * f y) - d * f x =
-      ∑ j, b j * f (h.symm (w j (h x))) := by
-    have hr := row d b w f x h
-    simp only [← hk,hi] at hr
-    exact sub_eq_iff_eq_add'.mpr hr
-  have hsum := sum_congr (s₁ := univ) rfl (fun h _ => hT h)
-  rw [sum_const,card_univ,nsmul_eq_mul,sum_comm] at hsum
-  have hpos : (Fintype.card (Equiv.Perm V) : ℝ) ≠ 0 := (Nat.cast_pos.mpr Fintype.card_pos).ne'
-  unfold SingleLetter.mixture
-  apply sub_eq_iff_eq_add'.mp
-  apply mul_left_cancel₀ hpos
-  rw [hsum,mul_sum]
-  apply sum_congr rfl
-  intro j _
-  rw [← mul_sum,SingleLetter.mean,← mul_div_assoc,mul_div_cancel₀ _ hpos]
 
 open WordBall
 variable {S : Finset (Equiv.Perm V)} {W m i : ℕ}
@@ -290,36 +237,6 @@ def Z (S : Finset (Equiv.Perm V)) (W m : ℕ) (x : Tuple V i)
     (z t : ↥(outside x)) : ℝ :=
   PairKernel.field 1 i (element S W) (images S W m)
     (index x,InvariantEntries.lift x (point z),InvariantEntries.lift x (point t))
-
-theorem action (S : Finset (Equiv.Perm V)) (W m : ℕ) (x : Tuple V i)
-    (f : ↥(outside x) → ℝ) (z : ↥(outside x)) :
-    (∑ t, Z S W m x z t * f t) = SingleLetter.mixture
-      (PairWeights.diag (images S W m) x) (PairWeights.mass (images S W m) x)
-      (PairKernel.quotient (element S W) x) f z := by
-  apply row_average _ _ _ _ (fun a b => entries S W m x (point a) (point b))
-  intro h a b
-  rw [← point_perm, ← point_perm]
-  exact InvariantEntries.invariant (ClassField.field 1 (element S W)
-    (BallMixing.weights (images S W m) (uniformWeight _))) x h (point a) (point b)
-
-/-- Equation (10) in squared counting norm. F-i is natural subtraction,
-so the estimate is meaningful even when there are no distinct pairs. -/
-theorem equation_ten (hs : ∀ g ∈ S, g⁻¹ ∈ S) {F : ℕ}
-    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ F)
-    (hi : i ≤ m) (hm : m ≤ Fintype.card V) (hn : 2 ≤ Fintype.card V - i)
-    (x : Tuple V i) (f : ↥(outside x) → ℝ) (hf : (∑ z, f z) = 0) :
-    (∑ z, (∑ t, Z S W m x z t * f t) ^ 2) ≤
-      ((((F-i : ℕ) : ℝ) + 1) / (((Fintype.card V - i : ℕ) : ℝ) - 1)
-         + (Fintype.card V : ℝ) ^ ((m : ℝ) - exponent S W))^2 * ∑ z, f z ^ 2 := by
-  have hcard : 2 ≤ Fintype.card ↥(outside x) := by rw [Complement.card]; exact hn
-  have hb := SingleLetter.mixture_sq_le hcard
-    (PairWeights.diag (images S W m) x) _ (PairWeights.mass (images S W m) x)
-    (PairKernel.quotient (element S W) x) (F-i)
-    (PairWeights.diag_nonneg _ _) (identity_bound S W hi hm (by omega) x)
-    (PairWeights.nonneg _ _) (PairWeights.total hi hm _ x) (fixed_le hs hF x) f hf
-  rw [Complement.card] at hb
-  simp only [action]
-  exact hb
 
 end
 end OnePoint
@@ -366,10 +283,6 @@ theorem mean_trace (S : Finset (Equiv.Perm V)) (W m s : ℕ) (hm : m ≤ Fintype
       simpa only [M,Real.inner_apply,pow_two] using
         ClassField.frob_trace s (element S W) _ (nonneg S W m) (unit S W m) Q
     _ = _ := by rw [sum_const,card_univ,nsmul_eq_mul,card_layer,mul_comm]
-
-theorem matrix_bound (S : Finset (Equiv.Perm V)) (W m s : ℕ) (hm : m ≤ Fintype.card V) :
-    meanSq (M S W m s) ≤ ((Fintype.card V).descFactorial s : ℝ) :=
-  mean_trace S W m s hm (ClassField.trace_le s (element S W) _ (nonneg S W m) (unit S W m))
 
 def singletonEquiv (V : Type*) : V ≃ Tuple V 1 where
   toFun := single
@@ -542,104 +455,7 @@ theorem single_form (hs : ∀ g ∈ S, g⁻¹ ∈ S)
   exact (le_abs_self _).trans h
 
 
-/-- The mean estimate with the improved matrix norm and one-point scalar.
-Only the fixed point bound F on the doubled ball is used. -/
-theorem single_mean_test (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hF : ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ F)
-    (hi : i ≤ m) (hm : m ≤ Fintype.card V) (hn : 2 ≤ Fintype.card V - i)
-    (hd : 2 ≤ D) (hD : D ≤ Fintype.card V)
-    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g)
-    (hone : ∑ g, σ g = 1) (hinv : ∀ g, σ g⁻¹ = σ g) {ξ : ℝ} (hξ : 0 ≤ ξ)
-    (hmix : ∀ u : Rows (Tuple V D), (∑ x, u x) = 0 →
-      ‖walk σ (onTuple D) u‖ ≤ ξ * ‖u‖)
-    (p δ r : ℝ) (hδ : 0 < δ) (hr : 0 ≤ r)
-    (hrate : singleRate S W m i F + δ ≤ r^2)
-    (hnum : (max ξ (LayerNorm.beta m i (D-2)))^2 *
-        ((F : ℝ) + (Fintype.card V : ℝ) ^ ((1 : ℝ) + m - exponent S W)) ≤ p * δ^2)
-    (q : ℕ) {f : Tuple V i → (Fin 1 → V) → ℝ} (hf : Walk.GoodTest (harmonic prefixRow) f)
-    (hf1 : ∀ x z, |f x z| ≤ 1)
-    (μ : Tuple V i → (Fin 1 → V) → ℝ) (hμ : ∀ x z, 0 ≤ μ x z)
-    (hprob : (∑ x, ∑ z, μ x z) = 1) :
-    (∑ x, ∑ z, μ x z * |((experiment S W i 1 σ hσ hone).step^[q] f) x z|) ≤
-      tv μ + (q : ℝ) * p + r^q * Real.sqrt (Fintype.card V : ℝ) := by
-  let u := BallMixing.weights (images S W m) (uniformWeight _)
-  have hu (P : Layer V m) (l : Tuple V m) (b : ↥(ball S W)) : 0 ≤ u P l b := by
-    unfold u BallMixing.weights uniformWeight
-    split <;> positivity
-  have h1 (P : Layer V m) (b : ↥(ball S W)) :
-      ∑ l, u P l b = uniformWeight _ b := by simp [u,BallMixing.weights]
-  have hag (P : Layer V m) (l : Tuple V m) (b c : ↥(ball S W))
-      (hb : u P l b ≠ 0) (hc : u P l c ≠ 0) :
-      ∀ v ∈ P.val, element S W b v = element S W c v := by
-    have he (d : ↥(ball S W)) (hd' : u P l d ≠ 0) : images S W m P d = l := by
-      by_contra hh
-      simp [u,BallMixing.weights,hh] at hd'
-    exact agree S W m P b c ((he b hb).trans (he c hc).symm)
-  let J := ClassWalk.cells i m 1 hi hm (element S W) σ (uniformWeight _) hσ hone
-    (fun _ => inv_nonneg.mpr (Nat.cast_nonneg _)) uniformWeight_sum u hu h1 hag
-  have hp : 0 < Fintype.card (Tuple V i) := by
-    rw [label_card,Nat.descFactorial_pos]
-    exact hi.trans hm
-  have hc1 : (∑ _x : Tuple V i, (Fintype.card (Tuple V i) : ℝ)⁻¹) = 1 := by
-    rw [sum_const,card_univ,nsmul_eq_mul,mul_inv_cancel₀ (by positivity)]
-  have he := (mul_le_mul_of_nonneg_left (single_bound hs (by omega) hm hF)
-      (sq_nonneg _)).trans hnum
-  have hf2 (x : Tuple V i) : PrefixMixing.sq (f x) ≤ Real.sqrt (Fintype.card V : ℝ)^2 := by
-    rw [Real.sq_sqrt (by positivity)]
-    simpa only [pow_one] using ConditionalMixing.bounded_sq (hf1 x)
-  exact field_mixing hi hm (by omega : 2*1 ≤ D) hD σ hσ hone hinv hξ hmix
-    (M S W m 1) _ J (ClassWalk.move (element S W)) (fun _ _ _ => rfl) (fun _ _ => rfl)
-    (ClassMatrix.matrix_eq (element S W) σ u J rfl) _ p δ _ r _
-    (by positivity) hc1 hδ hr (Real.sqrt_nonneg _) hrate he (single_form hs hF hi hm hn)
-    q hf hf1 hf2 μ hμ hprob
-
 end
-end WordBall
-
-
-end
-
--- WordBallChecks.lean
-section
-
-/-!
-# Word-ball contraction checks
-
-The main theorems are WordBall.quotientData (construction),
-OnePoint.equation_ten (one suffix letter), and WordBall.equation_fourteen
-(a harmonic block). The last theorem below records the case of an
-exactly uniform prefix, with arbitrary dependence of the suffix.
--/
-open Finset LowDegree MatrixTransfer PrefixMixing
-namespace WordBall
-
-variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
-    {W i s D : ℕ}
-
-theorem uniform_prefix (hsymm : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
-    {J : ℕ} (hn : 9 ≤ Fintype.card V)
-    (hD : (100/alpha) * Real.log (Fintype.card V) ≤ D)
-    (hJ : D < J) (hJ₁ : (J : ℝ) ≤ (1 + alpha/1000) * D)
-    (hJ₂ : (J : ℝ) ≤ (1 - eta) * exponent S W) (hJ₃ : (J : ℝ) ≤ (Fintype.card V : ℝ)^((1 : ℝ)/1000))
-    (hi : i ≤ J)
-    (hs : ⌊alpha * D / Real.log (Fintype.card V)⌋₊ ≤ s)
-    (hs' : s ≤ 2 * ⌊alpha * D / Real.log (Fintype.card V)⌋₊)
-    (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g)
-    (hone : ∑ g, σ g = 1) (hinv : ∀ g, σ g⁻¹ = σ g)
-    (hmix : Accuracy.Accurate D σ)
-    {f : Tuple V i → (Fin s → V) → ℝ} (hf : Walk.GoodTest (harmonic prefixRow) f)
-    (hf1 : ∀ x z, |f x z| ≤ 1)
-    (μ : Tuple V i → (Fin s → V) → ℝ) (hμ : ∀ x z, 0 ≤ μ x z)
-    (hprob : (∑ x, ∑ z, μ x z) = 1)
-    (hprefix : ∀ x, ∑ z, μ x z = (Fintype.card (Tuple V i) : ℝ)⁻¹) :
-    let q := ⌈100000 * Real.log (Fintype.card V)⌉₊
-    (∑ x, ∑ z, μ x z * |((experiment S W i s σ hσ hone).step^[q] f) x z|) ≤
-      Real.exp (-50 * (alpha * D)) := by
-  have hb := equation_fourteen hsymm h hn hD hJ hJ₁ hJ₂ hJ₃ hi hs hs'
-    σ hσ hone hinv hmix hf hf1 μ hμ hprob
-  have hz : tv μ = 0 := by simp [tv,hprefix]
-  simpa only [hz,zero_add] using hb
-
 end WordBall
 
 
@@ -963,13 +779,6 @@ lemma factor_le (t : ℕ) :
       norm_num
     _ ≤ _ := pow_le_pow_left₀ (by norm_num) htwo _
 
-lemma factor_exp (t : ℕ) (ht : 1 ≤ t) :
-    4 * (3 : ℝ)^(2*t) ≤ Real.exp (10*t) := by
-  refine (factor_le t).trans ?_
-  rw [← Real.exp_nat_mul, Real.exp_le_exp]
-  push_cast
-  linarith [show (1:ℝ) ≤ t by exact_mod_cast ht]
-
 theorem err_nonneg (t : ℕ) (A : ℝ) (D b : ℕ) : 0 ≤ err t A D b := by
   induction b with
   | zero => rw [err]; positivity
@@ -1032,11 +841,6 @@ theorem count_le_iff (D J t b : ℕ) (ht : 1 ≤ t) :
   rw [count, Nat.ceil_le, div_le_iff₀ ht', sub_le_iff_le_add, add_comm (_ * _)]
   norm_cast
 
-theorem count_pos (D J t : ℕ) (hJ : D < J) (ht : 1 ≤ t) : 1 ≤ count D J t := by
-  have hh := count_le_iff D J t 0 ht
-  simp only [zero_mul, add_zero] at hh
-  omega
-
 /-- The last block adds less than t unused places. -/
 theorem count_mul_lt (D J t : ℕ) (hJ : D < J) (ht : 1 ≤ t) :
     (count D J t : ℝ) * t < (J : ℝ) - D + t := by
@@ -1085,11 +889,6 @@ private theorem log_bounds (n D : ℕ) (hn : 9 ≤ n)
   refine ⟨hlog, ?_⟩
   rw [div_mul_eq_mul_div, div_le_iff₀ ha] at hD
   rwa [mul_comm alpha]
-
-theorem t_pos (n D : ℕ) (hn : 9 ≤ n) (hD : 100 / alpha * Real.log n ≤ D) :
-    1 ≤ ⌊alpha * D / Real.log n⌋₊ := by
-  obtain ⟨hl,ha⟩ := log_bounds n D hn hD
-  exact (block_size _ _ hl ha).1
 
 /-- The condition on J leaves enough points for every prefix of size at
 most J in the decomposition on 2t positions. -/

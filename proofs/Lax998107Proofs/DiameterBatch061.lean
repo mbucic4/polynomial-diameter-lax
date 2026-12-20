@@ -6,30 +6,6 @@ import Lax998107Proofs.DiameterBatch045
 
 namespace Lax998107Proofs
 
--- HexTwoEstimates.lean
-section
-
-/-! # Two sufficient estimates on tuples
-
-All constants in the diameter assertion are existential. A growth
-threshold is chosen once and then used throughout the induction. -/
-namespace Hexagon
-open Induct Start Real
-
-theorem diameter_of_separation_and_prefix {A C c : ℝ}
-    (hc : 0 < c) (hC : 1 ≤ C) (s : Separation A C) (p : Prefix c) :
-    GraphBound ∧ WordBound ∧ SymmetricGraphBound := by
-  let H := max (exp (exp 100000)) (A+1)
-  have hH : exp (exp 100000) ≤ H := le_max_left _ _
-  have ha : A < H := lt_of_lt_of_le (by linarith : A < A+1) (le_max_right _ _)
-  exact diameter_of_volume ((exp_pos _).trans_le hH)
-    (volume_from_laws hH hc (le_trans (by norm_num) (cost_ge hC)) (initial s ha hC) p)
-
-end Hexagon
-
-
-end
-
 -- HexMatrixGoal.lean
 section
 
@@ -60,16 +36,7 @@ theorem separation (hm : Matrices) : Separation ((10:ℝ)^66) constant := by
   push_cast at hr'
   linarith only [hr',hl']
 
-theorem diameter_of_matrices {c : ℝ} (hc : 0 < c) (m : Matrices) (p : Induct.Prefix c) :
-    GraphBound ∧ WordBound ∧ SymmetricGraphBound :=
-  diameter_of_separation_and_prefix hc constant_ge (separation m) p
-
-theorem diameter_from_section_four (m : Matrices) :
-    GraphBound ∧ WordBound ∧ SymmetricGraphBound :=
-  diameter_of_matrices HexPrefix.growth_pos m HexPrefix.verified
-
 end Hexagon
-
 
 
 end

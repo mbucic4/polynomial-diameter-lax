@@ -129,7 +129,6 @@ end
 end Hexagon.Batch
 
 
-
 end
 
 -- HexBatchSet.lean
@@ -204,7 +203,6 @@ theorem make_set (hn : 10^16 ≤ Fintype.card V)
 
 end
 end Hexagon.Batch
-
 
 
 end

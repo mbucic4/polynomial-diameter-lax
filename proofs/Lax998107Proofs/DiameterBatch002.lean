@@ -301,15 +301,6 @@ theorem High.energy_zero {U : Finset α} {k d : ℕ} {f : Finset α → ℝ}
     rw [hz, zero_pow (by decide : 2 ≠ 0)]
   rw [sum_eq_zero hv, zero_div]
 
-/-- Equivalently, every sum over m-sets containing fewer than d given
-points vanishes. The test does not require a choice of a basis. -/
-theorem high_iff_zero_sum {U : Finset α} {m d : ℕ} (hm : m ≤ U.card)
-    (f : Finset α → ℝ) :
-    High U m d f ↔ ∀ A ⊆ U, A.card < d →
-      (∑ S ∈ U.powersetCard m with A ⊆ S, f S) = 0 := by
-  simp only [High, pairing, contains, mul_ite, mul_one, mul_zero, ← sum_filter,
-    div_eq_zero_iff, (layer_pos U hm).ne', or_false]
-
 /-- Positive part, allowing the induction to go below the degree cutoff. -/
 noncomputable def factor (d j : ℕ) : ℝ := max (1 - (d : ℝ) / j) 0
 
@@ -561,15 +552,6 @@ theorem contraction {U : Finset α} {i m : ℕ}
   have h : High U m 0 f := fun _ _ hc => (Nat.not_lt_zero _ hc).elim
   simpa using h.contraction hi hm
 
-/-- The exact product bound also holds for vector and matrix fields. -/
-theorem vector_product {ι : Type*} (I : Finset ι) {U : Finset α} {i m d : ℕ}
-    (hi : i ≤ m) (hm : m ≤ U.card) (F : ι → Finset α → ℝ)
-    (h : ∀ a ∈ I, High U m d (F a)) :
-    (∑ a ∈ I, energy U i (average U m (F a))) ≤
-      (∏ r ∈ range (m-i), factor d (i+r+1)) * ∑ a ∈ I, energy U m (F a) := by
-  rw [mul_sum]
-  exact sum_le_sum fun a ha => (h a ha).product hi hm
-
 /-- Sum the scalar estimate over the coordinates of a vector or matrix. -/
 theorem vector_contraction {ι : Type*} (I : Finset ι) {U : Finset α} {i m d : ℕ}
     (hi : i ≤ m) (hm : m ≤ U.card) (F : ι → Finset α → ℝ)
@@ -580,7 +562,6 @@ theorem vector_contraction {ι : Type*} (I : Finset ι) {U : Finset α} {i m d :
   exact sum_le_sum fun a ha => (h a ha).contraction hi hm
 
 end HighDegree
-
 
 
 end
@@ -947,7 +928,6 @@ end
 end LowDegree
 
 
-
 end
 
 -- LayerNorm.lean
@@ -1126,7 +1106,6 @@ end
 end LayerNorm
 
 
-
 end
 
 -- PatternDecay.lean
@@ -1214,20 +1193,6 @@ theorem reindexed_decay [Nonempty O] (w : Equiv.Perm α)
   rw [card_univ] at bound
   exact restrict_sq_le f (fun x => (∑ a, pattern (inp a) (out a) f x) /
     (Fintype.card Ω : ℝ)) _ hz bound
-
-/-- Sample every s-set equally, with the same nonempty finite set of orderings
-on each. In particular O can be the permutations of the positions. -/
-theorem ordered_decay [Nonempty O] (w : Equiv.Perm α)
-    (hfix : 2 * (fixed w).card ≤ Fintype.card α)
-    (hsize : 100 * Fintype.card κ ≤ Fintype.card α)
-    (inp out : ∀ p : Layer α (Fintype.card κ) × O,
-      Slots κ (boundary w p.1.val).card ≃ κ)
-    {f : (κ → α) → ℝ} (hf : Harmonic f) (hz : ∀ x, f x ≠ 0 → Function.Injective x) :
-    (∑ x : κ ↪ α, ((∑ p, pattern (inp p) (out p) f x) /
-      (Fintype.card (Layer α (Fintype.card κ) × O) : ℝ)) ^ 2) ≤
-      ((4/5 : ℝ)^Fintype.card κ)^2 * ∑ x : κ ↪ α, f x ^ 2 :=
-  reindexed_decay w hfix hsize (Equiv.refl (Layer α (Fintype.card κ) × O))
-    (fun p => (boundary w p.1.val).card) (fun _ => rfl) inp out hf hz
 
 /-! ### Ordered tuples as an underlying set with an ordering -/
 
@@ -1622,83 +1587,12 @@ omit [Fintype α] [DecidableEq κ] in
 lemma extend_apply (f : (κ ↪ α) → ℝ) (x : κ ↪ α) : zeroExtend f x = f x := by
   simp [zeroExtend,x.injective]
 
-omit [Fintype α] [DecidableEq κ] in
-lemma extend_supported (f : (κ ↪ α) → ℝ) (z : κ → α) (h : zeroExtend f z ≠ 0) :
-    Function.Injective z := by
-  by_contra hn
-  exact h (by simp [zeroExtend,hn])
-
-lemma extend_harmonic {f : (κ ↪ α) → ℝ} (hf : TupleHarmonic f) :
-    Harmonic (zeroExtend f) := by
-  apply harmonic_of_available (extend_supported f)
-  intro z hz i
-  let x : κ ↪ α := ⟨z,hz⟩
-  rw [← sum_attach _ (fun a => zeroExtend f (Function.update z i a))]
-  refine Eq.trans ?_ (hf x i)
-  rw [univ_eq_attach]
-  apply sum_congr rfl
-  intro a _
-  exact extend_apply f (replaceEntry x i a)
-
 /-- For the permutation matrix U of h⁻¹wh, (Uf)(x) is f evaluated at h⁻¹w⁻¹hx. -/
 def conjugateInput (w h : Equiv.Perm α) (x : κ ↪ α) : κ ↪ α :=
   ((x.trans h.toEmbedding).trans w.symm.toEmbedding).trans h.symm.toEmbedding
 
 noncomputable def avgAction (w : Equiv.Perm α) (f : (κ ↪ α) → ℝ) (x : κ ↪ α) : ℝ :=
   (∑ h : Equiv.Perm α, f (conjugateInput w h x)) / (Fintype.card (Equiv.Perm α) : ℝ)
-
-theorem action_sq_le (w : Equiv.Perm α)
-    (hfix : 2 * (fixed w).card ≤ Fintype.card α)
-    (hsize : 100 * Fintype.card κ ≤ Fintype.card α)
-    {f : (κ ↪ α) → ℝ} (hf : TupleHarmonic f) :
-    (∑ x, (avgAction w f x) ^ 2) ≤
-      ((4/5 : ℝ) ^ Fintype.card κ) ^ 2 * ∑ x, f x ^ 2 := by
-  have hsymm : fixed w.symm = fixed w := by
-    ext a
-    simp only [fixed, mem_filter, mem_univ, true_and, Equiv.symm_apply_eq]
-    exact eq_comm
-  have hmean (x : κ ↪ α) : conjugateMean w.symm (zeroExtend f) x = avgAction w f x := by
-    unfold conjugateMean avgAction
-    congr 1
-    apply sum_congr rfl
-    intro h _
-    exact extend_apply f (conjugateInput w h x)
-  have b := conjugation_sq_le w.symm (hsymm ▸ hfix) hsize (extend_harmonic hf)
-    (extend_supported f)
-  simpa only [hmean, extend_apply] using b
-
-lemma size_bound (N s : ℕ) (hN : 10000 ≤ N) (hs : (s : ℝ) ≤ (N : ℝ)^((1 : ℝ)/50)) :
-    100 * s ≤ N := by
-  by_cases h : s < 100
-  · omega
-  have hpow : s ^ 50 ≤ N := by
-    have ht := pow_le_pow_left₀ (by positivity) hs 50
-    rw [show (1 : ℝ)/50 = ((50 : ℕ) : ℝ)⁻¹ by norm_num,
-        Real.rpow_inv_natCast_pow (by positivity) (by decide)] at ht
-    exact_mod_cast ht
-  calc
-    100 * s ≤ s * s := Nat.mul_le_mul_right s (by omega)
-    _ = s^2 := (sq s).symm
-    _ ≤ s^50 := Nat.pow_le_pow_right (by omega) (by decide)
-    _ ≤ N := hpow
-
-/-- Lemma 8. The Euclidean norm inequality for the uniform conjugation
-average, with an explicit sufficient threshold N ≥ 10000. -/
-theorem lemma8 (w : Equiv.Perm α)
-    (hN : 10000 ≤ Fintype.card α)
-    (hfix : 100 * (fixed w).card ≤ 49 * Fintype.card α)
-    (hs : (Fintype.card κ : ℝ) ≤ (Fintype.card α : ℝ)^((1 : ℝ)/50))
-    {f : (κ ↪ α) → ℝ} (hf : TupleHarmonic f) :
-    Real.sqrt (∑ x, (avgAction w f x)^2) ≤
-      Real.exp (-(Fintype.card κ : ℝ) / 8) * Real.sqrt (∑ x, f x^2) := by
-  have b := action_sq_le w (by omega) (size_bound _ _ hN hs) hf
-  have bound := Real.sqrt_le_sqrt b
-  rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)] at bound
-  refine bound.trans (mul_le_mul_of_nonneg_right ?_ (Real.sqrt_nonneg _))
-  rw [show -(Fintype.card κ : ℝ)/8 = (Fintype.card κ : ℝ) * (-1/8) by ring,
-      Real.exp_nat_mul]
-  apply pow_le_pow_left₀ (by norm_num)
-  exact le_trans (by norm_num) (Real.add_one_le_exp (-1/8))
 
 
 end Conjugation

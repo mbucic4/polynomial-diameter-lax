@@ -899,52 +899,6 @@ theorem proposition_three {V : Type u} [Fintype V] [DecidableEq V]
   iterate_support hs h9 hn (reduce_support hs h9 hn) (last_cycle hs h9 hn)
     W hw a ha hne hc
 
-set_option exponentiation.threshold 512 in
-/-- The interface used in Proposition 16, with room to enlarge both
-constants to accommodate the input from Proposition 5. -/
-theorem small_support_bound {n₀ M : ℕ} (hn₀ : 10^16 ≤ n₀) (hM : 400 ≤ M) :
-    SmallSupportBound.{u} n₀ M := by
-  intro V _ _ S hs h9 hn hn' W hw a ha hne hsup g hg
-  have he : a.support = univ.filter (fun x => a x ≠ x) := by ext; simp
-  have hc : 100*a.support.card ≤ 51*Fintype.card V := by rwa [he]
-  have hrad : W*(Fintype.card V)^400 ≤ W*(Fintype.card V)^M :=
-    Nat.mul_le_mul_left W (Nat.pow_le_pow_right (by omega) hM)
-  exact ball_mono hrad (proposition_three hs h9 (hn₀.trans hn') W hw a ha hne hc g hg)
-
-end WordBall
-
-
-end
-
--- UseThree.lean
-section
-
-/-! Use the verified commutator argument in the induction on the degree.
-The only remaining input for this form of Proposition 16 is Proposition 5. -/
-namespace WordBall
-open Sixteen
-universe u
-
-theorem proposition_sixteen_of_five {n₀ M : ℕ}
-    (h5 : OneMorePoint.{u} n₀ M) :
-    ∃ H A : ℝ, 0 < H ∧ 0 < A ∧
-      ∀ {V : Type u} [Fintype V] [DecidableEq V] (S : Finset (Equiv.Perm V))
-        (R : ℕ), (∀ g ∈ S, g⁻¹ ∈ S) → Nine S → 9 ≤ Fintype.card V → 1 ≤ R →
-        H*Real.log (Fintype.card V) ≤ exponent S R →
-        ∀ g ∈ alternatingGroup V,
-          g ∈ ball S ⌊(R:ℝ)*Real.exp
-            (A*Real.log (Fintype.card V)*Real.log (Real.log (Fintype.card V)))⌋₊ := by
-  have h5' : OneMorePoint.{u} (max n₀ (10^16)) (max M 400) := by
-    intro V _ _ S hs h9 hn hn' W k hw hk hku hT hm hns
-    have hn₀ : n₀ ≤ Fintype.card V := (le_max_left _ _).trans hn'
-    have hl : 0 ≤ Real.log (Fintype.card V) :=
-      Real.log_nonneg (by exact_mod_cast (by omega : 1 ≤ Fintype.card V))
-    have hu : (M:ℝ) ≤ (max M 400 : ℕ) := Nat.cast_le.mpr (le_max_left _ _)
-    exact h5 S hs h9 hn hn₀ W k hw hk hku
-      ((add_le_add_right (mul_le_mul_of_nonneg_right hu hl) _).trans hT) hm hns
-  exact proposition_sixteen_of_three_five
-    (small_support_bound (le_max_right _ _) (le_max_right _ _)) h5'
-
 end WordBall
 
 
@@ -955,7 +909,7 @@ section
 
 /-! Common notation for expansion and the separation lemma. -/
 namespace Five
-open Finset WordBall LowDegree Law Complement
+open Finset WordBall LowDegree Law _root_.Lax998107Proofs.Complement
 noncomputable section
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {k j : ℕ}
@@ -1004,74 +958,6 @@ variable {V : Type*} [Fintype V] [DecidableEq V] {j : ℕ}
 def part (p : Prob V) (x y : Tuple V j) (f : Equiv.Perm V → ℝ) :=
   ∑ g, if onTuple j g x = y then p.w g * f g else 0
 
-lemma part_sum (p : Prob V) (x : Tuple V j) (f : Equiv.Perm V → ℝ) :
-    ∑ y, part p x y f = p.E f := by
-  unfold part
-  rw [sum_comm]
-  simp only [sum_ite_eq,mem_univ,↓reduceIte,Prob.E]
-
-lemma part_const (p : Prob V) (x y : Tuple V j) (c : ℝ) :
-    part p x y (fun _ => c) = c * p.imageMass x y := by
-  rw [mul_comm,Prob.imageMass,sum_mul]
-  simp only [part,ite_mul,zero_mul]
-
-lemma representative (p : Prob V) (x y : Tuple V j) (f : Equiv.Perm V → ℝ) (c : ℝ)
-    (hm : 0 < p.imageMass x y) (hu : part p x y f ≤ c * p.imageMass x y) :
-    ∃ h, p.w h ≠ 0 ∧ onTuple j h x = y ∧ f h ≤ c := by
-  obtain ⟨u,hu',hu''⟩ : ∃ u, p.w u ≠ 0 ∧ onTuple j u x = y := by
-    by_contra! h
-    apply hm.ne'
-    refine sum_eq_zero fun g _ => ?_
-    by_cases he : p.w g = 0
-    · simp [he]
-    · simp [h g he]
-  by_contra! h
-  rw [← part_const] at hu
-  apply hu.not_gt
-  refine sum_lt_sum ?_ ⟨u,mem_univ _,?_⟩
-  · intro g _
-    by_cases he : p.w g = 0
-    · simp [he]
-    by_cases he' : onTuple j g x = y
-    · simpa only [he',↓reduceIte] using mul_le_mul_of_nonneg_left (h g he he').le (p.nonneg g)
-    · simp [he']
-  · simpa only [hu'',↓reduceIte] using
-      mul_lt_mul_of_pos_left (h u hu' hu'') (lt_of_le_of_ne (p.nonneg u) (Ne.symm hu'))
-
-theorem choose_image (p : Prob V) (x : Tuple V j) (f : Equiv.Perm V → ℝ) {b : ℝ}
-    (hb : 0 < b) (hf : ∀ g, 0 ≤ f g) (hp : p.E f ≤ b) :
-    ∃ h : Equiv.Perm V, p.w h ≠ 0 ∧
-      1 ≤ (4:ℝ)*Fintype.card (Tuple V j)*p.imageMass x (onTuple j h x) ∧
-      0 < p.imageMass x (onTuple j h x) ∧ f h ≤ 2*b ∧
-      part p x (onTuple j h x) f ≤ 2*b*p.imageMass x (onTuple j h x) := by
-  let N : ℝ := Fintype.card (Tuple V j)
-  have hn : 0 < N := Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨x⟩)
-  obtain ⟨y,hy⟩ : ∃ y, b/N ≤ 2*b*p.imageMass x y - part p x y f := by
-    by_contra! hh
-    let : Nonempty (Tuple V j) := ⟨x⟩
-    have he := sum_lt_sum_of_nonempty univ_nonempty (fun y _ => hh y)
-    rw [sum_sub_distrib,part_sum,sum_const,card_univ,nsmul_eq_mul] at he
-    have he' : ∑ y, 2*b*p.imageMass x y = 2*b := by
-      simp_rw [← part_const]
-      rw [part_sum,Prob.E_const]
-    rw [he'] at he
-    change _ < N * (b/N) at he
-    rw [mul_div_cancel₀ _ hn.ne'] at he
-    linarith only [hp,he]
-  have hpos : 0 ≤ part p x y f := by
-    refine sum_nonneg fun g _ => ?_
-    split
-    · exact mul_nonneg (p.nonneg g) (hf g)
-    · exact le_rfl
-  have hl : 1 ≤ 4*N*p.imageMass x y := by
-    apply (mul_le_mul_iff_right₀ hb).mp
-    linarith only [(div_le_iff₀ hn).mp (show b/N ≤ 2*b*p.imageMass x y by linarith only [hpos,hy]),hb]
-  have hm : 0 < p.imageMass x y := pos_of_mul_pos_right
-    (by linarith only [hl] : 0 < 4*N*p.imageMass x y) (by positivity)
-  have hu : part p x y f ≤ 2*b*p.imageMass x y := by linarith only [hy,div_pos hb hn]
-  obtain ⟨h,hp',he,hc⟩ := representative p x y f _ hm hu
-  exact ⟨h,hp',by rw [he]; exact hl,by rw [he]; exact hm,hc,by rw [he]; exact hu⟩
-
 end
 end Five
 
@@ -1083,7 +969,7 @@ section
 /-! Disintegrating the boundary over prefixes. Each slice lives on the
 actual complement of the prefix, so it can be used in the separation lemma. -/
 namespace Five
-open Finset WordBall LowDegree Law Complement Eleven InvariantEntries
+open Finset WordBall LowDegree Law _root_.Lax998107Proofs.Complement Eleven InvariantEntries
 noncomputable section
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {j s : ℕ}
@@ -1094,77 +980,6 @@ def sectionAt (E : Finset (Tuple V (j+s))) (x : Tuple V j) :=
 def loss (E : Finset (Tuple V (j+s))) (x : Tuple V j) (g : Equiv.Perm V) :=
   ∑ z : Tuple ↥(outside x) s,
     |bit E (complete x z) - bit E (onTuple (j+s) g (complete x z))|
-
-lemma loss_nn (E : Finset (Tuple V (j+s))) (x : Tuple V j) (g : Equiv.Perm V) :
-    0 ≤ loss E x g := sum_nonneg fun _ _ => abs_nonneg _
-
-lemma total_bit {X : Type*} [Fintype X] [DecidableEq X] (E : Finset X) :
-    ∑ x, bit E x = (E.card:ℝ) := by
-  simp [bit]
-
-lemma bit_section (E : Finset (Tuple V (j+s))) (x : Tuple V j)
-    (z : Tuple ↥(outside x) s) : bit (sectionAt E x) z = bit E (complete x z) := by
-  simp [bit,sectionAt]
-
-lemma total_section (E : Finset (Tuple V (j+s))) :
-    ∑ x : Tuple V j, ((sectionAt E x).card:ℝ) = E.card := by
-  rw [← total_bit E,sum_complete]
-  simp_rw [← bit_section,total_bit]
-
-lemma total_loss (E : Finset (Tuple V (j+s))) (p : Prob V) :
-    ∑ x : Tuple V j, p.E (loss E x) = boundary p E := by
-  unfold boundary Prob.E
-  rw [sum_comm]
-  refine sum_congr rfl fun g _ => ?_
-  rw [← mul_sum]
-  unfold changeSum
-  rw [sum_complete (j:=j) (s:=s)]
-  rfl
-
-lemma loss_size (E : Finset (Tuple V (j+s))) (x : Tuple V j) (g : Equiv.Perm V) :
-    |((sectionAt E x).card:ℝ) - (sectionAt E (onTuple j g x)).card| ≤ loss E x g := by
-  let y := onTuple j g x
-  have he : ∑ z : Tuple ↥(outside x) s, bit E (onTuple (j+s) g (complete x z)) =
-      ((sectionAt E y).card:ℝ) := by
-    choose e he using (fun z : Tuple ↥(outside x) s => move_outside x y g rfl z)
-    have hinj : Function.Injective e := by
-      intro z t h
-      have h' := (onTuple s g).injective ((he z).symm.trans
-        ((congrArg (lift y) h).trans (he t)))
-      exact Function.Embedding.ext fun i => Subtype.ext
-        (congrArg (fun u : Tuple V s => u i) h')
-    have hcard : Fintype.card (Tuple ↥(outside x) s) = Fintype.card (Tuple ↥(outside y) s) := by
-      rw [suffix_card,suffix_card]
-    have hb := (Fintype.bijective_iff_injective_and_card e).mpr ⟨hinj,hcard⟩
-    rw [← total_bit (sectionAt E y)]
-    refine Fintype.sum_equiv (Equiv.ofBijective e hb) _ _ fun z => ?_
-    change _ = bit (sectionAt E y) (e z)
-    rw [bit_section, (move_complete x y z (e z) g).mpr ⟨rfl,(he z).symm⟩]
-  change |((sectionAt E x).card:ℝ) - (sectionAt E y).card| ≤ _
-  rw [← he,← total_bit (sectionAt E x),← sum_sub_distrib]
-  simp_rw [bit_section]
-  exact abs_sum_le_sum_abs _ _
-
-lemma relative_size (p : Prob V) (E : Finset (Tuple V (j+s))) (x : Tuple V j)
-    {ε : ℝ} (hc : Close p j ε) :
-    let J : ℝ := Fintype.card (Tuple V j)
-    |J*(sectionAt E x).card - E.card| ≤ J*p.E (loss E x) + ε*E.card := by
-  intro J
-  let m (y : Tuple V j) : ℝ := (sectionAt E y).card
-  have hl : |m x - p.E (fun g => m (onTuple j g x))| ≤ p.E (loss E x) := by
-    rw [← p.E_const (m x),← Prob.E_sub]
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun g _ => ?_)
-    rw [abs_mul,abs_of_nonneg (p.nonneg g)]
-    exact mul_le_mul_of_nonneg_left (loss_size E x g) (p.nonneg g)
-  have hr : |J*p.E (fun g => m (onTuple j g x)) - E.card| ≤ ε*E.card := by
-    rw [Prob.E_image,← total_section (j:=j) (s:=s) E,mul_sum,mul_sum,← sum_sub_distrib]
-    refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun y _ => ?_)
-    change |J*(p.imageMass x y*m y) - m y| ≤ ε*m y
-    rw [← mul_assoc,← sub_one_mul,abs_mul,abs_of_nonneg (show 0 ≤ m y from Nat.cast_nonneg _)]
-    exact mul_le_mul_of_nonneg_right (hc x y) (Nat.cast_nonneg _)
-  have ha := mul_le_mul_of_nonneg_left hl (show 0 ≤ J by unfold J; positivity)
-  rw [← abs_of_nonneg (show 0 ≤ J by unfold J; positivity),← abs_mul,mul_sub,abs_of_nonneg (show 0 ≤ J by unfold J; positivity)] at ha
-  exact (abs_sub_le _ _ _).trans (add_le_add ha hr)
 
 end
 end Five
@@ -1179,7 +994,7 @@ section
 with this image. The quotient h⁻¹g acts on the complementary points.
 The normalization is the mass of the chosen image. -/
 namespace Five
-open Finset WordBall Law LowDegree Complement InvariantEntries Eleven
+open Finset WordBall Law LowDegree _root_.Lax998107Proofs.Complement InvariantEntries Eleven
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {j : ℕ}
 
@@ -1190,317 +1005,12 @@ def Anchored (p : Prob V) (x : Tuple V j) (h : Equiv.Perm V)
       ∑ g, if onTuple j g x = onTuple j h x then
         p.w g * F (RestrictedQuotient.perm x 1 g h) else 0
 
-theorem anchor (p : Prob V) (x : Tuple V j) (h : Equiv.Perm V)
-    (hh : 0 < p.imageMass x (onTuple j h x)) : ∃ w, Anchored p x h w := by
-  let q (g : Equiv.Perm V) :=
-    if onTuple j g x = onTuple j h x then p.w g / p.imageMass x (onTuple j h x) else 0
-  have hsum : ∑ g, q g = 1 := by
-    have he : ∀ g, q g = (if onTuple j g x = onTuple j h x then p.w g else 0) /
-        p.imageMass x (onTuple j h x) := by
-      intro g
-      unfold q
-      split <;> simp
-    simp only [he, ← sum_div]
-    exact div_self hh.ne'
-  let r := fun g => RestrictedQuotient.perm x 1 g h
-  let w : Prob ↥(outside x) := {
-    w := fun b => ∑ g, if r g = b then q g else 0
-    nonneg := by
-      intro b
-      refine sum_nonneg fun g _ => ?_
-      unfold q
-      split_ifs <;> first | exact le_rfl | exact div_nonneg (p.nonneg g) hh.le
-    total := by rw [sum_comm]; simp only [sum_ite_eq,mem_univ,↓reduceIte,hsum] }
-  refine ⟨w, fun F => ?_⟩
-  simp only [w,Prob.E,sum_mul,ite_mul,zero_mul]
-  rw [sum_comm]
-  simp only [sum_ite_eq,mem_univ,↓reduceIte]
-  refine sum_congr rfl fun g _ => ?_
-  by_cases hg : onTuple j g x = onTuple j h x
-  · simp only [q,r,hg,↓reduceIte]
-    field_simp
-  · simp [q,hg]
-
 variable {x : Tuple V j} {h : Equiv.Perm V} {w : Prob ↥(outside x)} {p : Prob V}
 
-omit [Fintype V] [DecidableEq V] in
-private lemma agree {g : Equiv.Perm V} (he : onTuple j g x = onTuple j h x) :
-    ∀ i, g (x i) = h (x i) := fun i => congrArg (fun t : Tuple V j => t i) he
-
-theorem anchor_entry (ha : Anchored p x h w) {s : ℕ} (z t : Tuple ↥(outside x) s) :
-    w.imageMass z t * p.imageMass x (onTuple j h x) =
-      p.imageMass (complete x z) (onTuple (j+s) h (complete x t)) := by
-  obtain ⟨v,hv⟩ := move_outside x _ h rfl t
-  have hmove := (move_complete x _ t v h).mpr ⟨rfl,hv.symm⟩
-  rw [Ten.image_indicator,ha,hmove,mass_complete,hv]
-  refine sum_congr rfl fun g _ => ?_
-  by_cases he : onTuple j g x = onTuple j h x
-  · have hg := RestrictedQuotient.action x 1 g h (agree he) z t
-    simp only [onTuple_one] at hg
-    simp only [he,hg,↓reduceIte,true_and,mul_ite,mul_one,mul_zero]
-  · simp [he]
-
-private lemma epsilons (n N : ℕ) (hn : 100000000 ≤ n) (hN : 0 < N) (hle : N ≤ n) :
-    (n:ℝ)^(-100:ℝ) ≤ 1/2 ∧ 4*(n:ℝ)^(-100:ℝ) ≤ (N:ℝ)^(-50:ℝ) := by
-  have hn' : (4:ℝ) ≤ n := by exact_mod_cast (show 4 ≤ n by omega)
-  have hn0 : 0 < (n:ℝ) := by linarith
-  constructor
-  · calc
-      _ ≤ (2:ℝ)^(-100:ℝ) := Real.rpow_le_rpow_of_nonpos (by norm_num) (by linarith) (by norm_num)
-      _ ≤ (2:ℝ)^(-1:ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) (by norm_num)
-      _ = _ := by rw [Real.rpow_neg_one,one_div]
-  · calc
-      _ ≤ (n:ℝ)*(n:ℝ)^(-100:ℝ) := mul_le_mul_of_nonneg_right hn' (by positivity)
-      _ = (n:ℝ)^((1:ℝ)+(-100)) := by rw [Real.rpow_add hn0,Real.rpow_one]
-      _ ≤ (n:ℝ)^(-50:ℝ) := Real.rpow_le_rpow_of_exponent_le (by linarith) (by norm_num)
-      _ ≤ _ := Real.rpow_le_rpow_of_nonpos (Nat.cast_pos.mpr hN) (Nat.cast_le.mpr hle) (by norm_num)
-
-theorem anchor_close (hp : Strong p (j+6)) (hn : 100000000 ≤ Fintype.card V)
-    (ha : Anchored p x h w) : Close w 6 ((Fintype.card ↥(outside x):ℝ)^(-50:ℝ)) := by
-  intro z t
-  have hN : 0 < Fintype.card ↥(outside x) :=
-    Fintype.card_pos_iff.mpr ⟨z 0⟩
-  have hle : Fintype.card ↥(outside x) ≤ Fintype.card V := by
-    rw [Complement.card]; exact Nat.sub_le _ _
-  obtain ⟨hg,hg'⟩ := epsilons _ _ hn hN hle
-  have hj : 0 < (Fintype.card (Tuple V j):ℝ) :=
-    Nat.cast_pos.mpr (Fintype.card_pos_iff.mpr ⟨x⟩)
-  have ht := hp (j+6) le_rfl (complete x z) (onTuple (j+6) h (complete x t))
-  rw [full_card,← suffix_card x,Nat.cast_mul] at ht
-  obtain ⟨hd,hrel⟩ := divide_entry hj hg (hp j (by omega) x (onTuple j h x)) ht
-  rw [← anchor_entry ha z t,mul_div_cancel_right₀ _ hd.ne'] at hrel
-  exact hrel.trans hg'
-
-
-private theorem perm_value {g : Equiv.Perm V} (he : onTuple j g x = onTuple j h x)
-    (v : ↥(outside x)) : g v.val = h (RestrictedQuotient.perm x 1 g h v).val :=
-  (RestrictedQuotient.perm_eq x 1 g h (agree he) v _).mp rfl
-
-private theorem quotient_injective {g f : Equiv.Perm V}
-    (hg : onTuple j g x = onTuple j h x) (hf : onTuple j f x = onTuple j h x)
-    (he : RestrictedQuotient.perm x 1 g h = RestrictedQuotient.perm x 1 f h) :
-    g = f := by
-  ext v
-  by_cases hv : v ∈ outside x
-  · exact (perm_value hg ⟨v,hv⟩).trans (by rw [he]; exact (perm_value hf ⟨v,hv⟩).symm)
-  · rw [mem_outside] at hv
-    push Not at hv
-    obtain ⟨i,rfl⟩ := hv
-    exact (agree hg i).trans (agree hf i).symm
-
-private theorem agreement_bound {g f : Equiv.Perm V}
-    (hg : onTuple j g x = onTuple j h x) (hf : onTuple j f x = onTuple j h x) :
-    (univ.filter (fun y => RestrictedQuotient.perm x 1 g h y =
-      RestrictedQuotient.perm x 1 f h y)).card ≤ (RestrictedQuotient.agreements g f).card := by
-  refine card_le_card_of_injOn Subtype.val (fun v hv => ?_) (fun _ _ _ _ he => Subtype.ext he)
-  change v.val ∈ RestrictedQuotient.agreements g f
-  rw [RestrictedQuotient.mem_agreements,perm_value hg v,perm_value hf v,(mem_filter.mp hv).2]
 
 variable {S : Finset (Equiv.Perm V)} {W : ℕ}
 
-private lemma anchor_atom (ha : Anchored (ballLaw S W) x h w)
-    (hpos : 0 < (ballLaw S W).imageMass x (onTuple j h x))
-    (b : Equiv.Perm ↥(outside x)) (hb : w.w b ≠ 0) :
-    ∃ g ∈ ball S W, onTuple j g x = onTuple j h x ∧
-      RestrictedQuotient.perm x 1 g h = b ∧
-      w.w b * (ballLaw S W).imageMass x (onTuple j h x) = ((ball S W).card:ℝ)⁻¹ := by
-  have he := ha (fun a => if b = a then 1 else 0)
-  simp only [Prob.E,mul_ite,mul_one,mul_zero,sum_ite_eq,mem_univ,↓reduceIte] at he
-  obtain ⟨g,hg,hgx,hgb⟩ : ∃ g ∈ ball S W, onTuple j g x = onTuple j h x ∧
-      RestrictedQuotient.perm x 1 g h = b := by
-    by_contra! hnone
-    apply (mul_ne_zero hb hpos.ne')
-    rw [he]
-    refine sum_eq_zero fun g _ => ?_
-    by_cases hg : g ∈ ball S W
-    · by_cases hgx : onTuple j g x = onTuple j h x
-      · simp [hgx, (hnone g hg hgx).symm]
-      · simp [hgx]
-    · simp [ballLaw,hg]
-  refine ⟨g,hg,hgx,hgb,?_⟩
-  rw [he,sum_eq_single g]
-  · simp [hgx,hgb,ballLaw,hg]
-  · intro u _ hne
-    by_cases hu : onTuple j u x = onTuple j h x
-    · have hne' : b ≠ RestrictedQuotient.perm x 1 u h :=
-        fun eq => hne (quotient_injective hu hgx (hgb.trans eq).symm)
-      simp [hne']
-    · simp [hu]
-  · simp
-
-theorem anchor_ball (hs : ∀ g ∈ S, g⁻¹ ∈ S) (hn : 100*j ≤ Fintype.card V)
-    (hn' : 9 ≤ Fintype.card V) (hns : NoSmall S (2*W)) (hh : h ∈ ball S W)
-    (ha : Anchored (ballLaw S W) x h w)
-    (hm : 1 ≤ (4:ℝ)*Fintype.card (Tuple V j)*(ballLaw S W).imageMass x (onTuple j h x)) :
-    Separated w ∧ ∀ b, w.w b * (ball S W).card ≤ 4*(Fintype.card (Tuple V j):ℝ) := by
-  have hpos : 0 < (ballLaw S W).imageMass x (onTuple j h x) :=
-    pos_of_mul_pos_right (zero_lt_one.trans_le hm) (by positivity)
-  constructor
-  · intro a b ha' hb' hab
-    obtain ⟨g,hg,hgx,rfl,_⟩ := anchor_atom ha hpos a ha'
-    obtain ⟨f,hf,hfx,rfl,_⟩ := anchor_atom ha hpos b hb'
-    have hne : (⟨g,hg⟩ : ↥(ball S W)) ≠ ⟨f,hf⟩ := by
-      intro he
-      exact hab (congrArg (fun t => RestrictedQuotient.perm x 1 t h) (congrArg Subtype.val he))
-    have hsmall : NoSmall S W :=
-      fun a hm => hns a (ball_mono (by omega : 2*W ≤ 2*(2*W)) hm)
-    have hbound := agreements_lt hs hsmall _ _ hne
-    change 100 * (RestrictedQuotient.agreements g f).card < 49 * Fintype.card V at hbound
-    have hcard := agreement_bound hgx hfx
-    rw [Complement.card]
-    omega
-  · intro b
-    by_cases hb : w.w b = 0
-    · rw [hb,zero_mul]
-      positivity
-    obtain ⟨g,hg,_,_,hatom⟩ := anchor_atom ha hpos b hb
-    have hcard : 0 < ((ball S W).card:ℝ) := Nat.cast_pos.mpr (card_pos.mpr ⟨h,hh⟩)
-    apply (mul_le_mul_iff_left₀ hpos).mp
-    rw [mul_right_comm,hatom,inv_mul_cancel₀ hcard.ne']
-    exact hm
-
 end Five
-
-end
-
--- BoundaryTransfer.lean
-section
-
-/-! Two words sending a prefix to the same tuple compare its slice
-with the same target slice. Return by the inverse of a representative
-whose loss does not exceed the chosen bound. -/
-namespace Five
-open Finset LowDegree Law Complement Eleven InvariantEntries
-variable {V : Type*} [Fintype V] [DecidableEq V] {j s : ℕ}
-
-theorem quotient_loss (E : Finset (Tuple V (j+s))) (x : Tuple V j)
-    (g h : Equiv.Perm V) (he : onTuple j g x = onTuple j h x) :
-    changeSum (sectionAt E x) (RestrictedQuotient.perm x 1 g h) ≤ loss E x g + loss E x h := by
-  let r := onTuple s (RestrictedQuotient.perm x 1 g h)
-  have hag (i : Fin j) : g (x i) = h (x i) := congrArg (fun z : Tuple V j => z i) he
-  have heq (z : Tuple ↥(outside x) s) :
-      onTuple (j+s) g (complete x z) = onTuple (j+s) h (complete x (r z)) := by
-    have hr := (RestrictedQuotient.action x 1 g h hag z (r z)).mp rfl
-    rw [onTuple_one,onTuple_one] at hr
-    obtain ⟨v,hv⟩ := move_outside x _ h rfl (r z)
-    exact ((move_complete x _ z v g).mpr ⟨he,hr.trans hv.symm⟩).trans
-      ((move_complete x _ (r z) v h).mpr ⟨rfl,hv.symm⟩).symm
-  let f (z : Tuple ↥(outside x) s) :=
-    |bit E (complete x z) - bit E (onTuple (j+s) h (complete x z))|
-  have hl : (∑ z, f (r z)) = loss E x h := Equiv.sum_comp r f
-  rw [← hl]
-  unfold changeSum loss
-  rw [← sum_add_distrib]
-  refine sum_le_sum fun z _ => ?_
-  simp only [bit_section]
-  refine (abs_sub_le _ (bit E (onTuple (j+s) g (complete x z))) _).trans ?_
-  apply add_le_add le_rfl
-  rw [heq z,abs_sub_comm]
-
-theorem return_fibre (E : Finset (Tuple V (j+s))) (x : Tuple V j)
-    (p : Prob V) {b : ℝ} (hb : 0 < b) (hl : p.E (loss E x) ≤ b) :
-    ∃ (h : Equiv.Perm V) (w : Prob ↥(outside x)), p.w h ≠ 0 ∧
-      1 ≤ (4:ℝ)*Fintype.card (Tuple V j)*p.imageMass x (onTuple j h x) ∧
-      Anchored p x h w ∧ boundary w (sectionAt E x) ≤ 4*b := by
-  obtain ⟨h,hh,hm,hpos,hc,hpart⟩ := choose_image p x _ hb (loss_nn E x) hl
-  obtain ⟨w,hw⟩ := anchor p x h hpos
-  refine ⟨h,w,hh,hm,hw,?_⟩
-  apply (mul_le_mul_iff_left₀ hpos).mp
-  unfold boundary
-  rw [hw]
-  have hsum : part p x (onTuple j h x) (loss E x) +
-      part p x (onTuple j h x) (fun _ => loss E x h) ≤ 4*b*p.imageMass x (onTuple j h x) := by
-    rw [part_const]
-    linarith only [hpart,mul_le_mul_of_nonneg_right hc hpos.le]
-  refine le_trans ?_ hsum
-  unfold part
-  rw [← sum_add_distrib]
-  refine sum_le_sum fun g _ => ?_
-  by_cases he : onTuple j g x = onTuple j h x
-  · simp only [he,↓reduceIte,← mul_add]
-    exact mul_le_mul_of_nonneg_left (quotient_loss E x g h he) (p.nonneg g)
-  · simp [he]
-
-end Five
-
-
-end
-
--- FiveRange.lean
-section
-
-/-! Bounds for the degree left after taking a prefix and for the
-density of the seven-coordinate slice. -/
-
-namespace Five
-open Real
-
-theorem sizes (n j N₀ : ℕ) (hN : max (2*N₀) ⌈Real.exp 100000000⌉₊ ≤ n)
-    (hk : ((j+6:ℕ):ℝ) ≤ Real.log n ^ 3) :
-    let N := n-j
-    let L := Real.log n
-    100000000 ≤ L ∧ 100*j ≤ n ∧ j+7 ≤ n ∧ N₀ ≤ N ∧
-      (n:ℝ)^(-100:ℝ) ≤ 1/1000 ∧ 0 < (L^120)⁻¹ ∧ (L^120)⁻¹ ≤ 1/1000 ∧
-      100*(L^120)⁻¹ ≤ (Real.log N)^(-50:ℝ) := by
-  intro N L
-  obtain ⟨hn₀,hn⟩ := max_le_iff.mp hN
-  have he := Nat.ceil_le.mp hn
-  have hn' : 0 < (n:ℝ) := (exp_pos _).trans_le he
-  have hL : 100000000 ≤ L := (le_log_iff_exp_le hn').mpr he
-  have hn₁ : (1000:ℝ) ≤ n := by linarith only [he,add_one_le_exp 100000000]
-  have hn₂ : 1000 ≤ n := by exact_mod_cast hn₁
-  have hn₃ : (1:ℝ) ≤ n := by linarith only [hn₁]
-  have hL₁ : 1 ≤ L := by linarith only [hL]
-  have hp : 0 < L := zero_lt_one.trans_le hL₁
-  have hj : 100*j ≤ n := by
-    have hl : 5*L^4 ≤ (n:ℝ) :=
-      (Sixteen.threshold n hL).2.1.trans
-        ((rpow_le_rpow_of_exponent_le hn₃ (by norm_num : (1:ℝ)/10000 ≤ 1)).trans_eq
-          (rpow_one _))
-    change ((j+6:ℕ):ℝ) ≤ L^3 at hk
-    push_cast at hk
-    have h₁ := mul_le_mul_of_nonneg_right (by linarith only [hL] : 20 ≤ L) (pow_pos hp 3).le
-    exact_mod_cast (show 100*(j:ℝ) ≤ n by linarith only [h₁,hk,hl])
-  have hNP : 1 < (N:ℝ) := by exact_mod_cast (by unfold N; omega : 1 < N)
-  have hlog := log_pos hNP
-  have hlog' : log N ≤ L :=
-    log_le_log (zero_lt_one.trans hNP) (Nat.cast_le.mpr (Nat.sub_le n j))
-  have h₁₂₀ : 1000 ≤ L^120 := calc
-    _ ≤ L := by linarith only [hL]
-    _ ≤ _ := by simpa using pow_le_pow_right₀ hL₁ (by decide : 1 ≤ 120)
-  refine ⟨hL,hj,by omega,by unfold N; omega,?_,by positivity,?_,?_⟩
-  · rw [rpow_neg hn'.le,show (100:ℝ) = ((100:ℕ):ℝ) by norm_num,
-      rpow_natCast,← one_div,div_le_div_iff₀ (by positivity) (by norm_num)]
-    simpa using hn₁.trans (show (n:ℝ) ≤ (n:ℝ)^100 by
-      simpa using pow_le_pow_right₀ hn₃ (by decide : 1 ≤ 100))
-  · rw [← one_div,div_le_div_iff₀ (by positivity) (by norm_num)]
-    simpa using h₁₂₀
-  · rw [rpow_neg hlog.le,show (50:ℝ) = ((50:ℕ):ℝ) by norm_num,
-      rpow_natCast,← div_eq_mul_inv,← one_div,div_le_div_iff₀ (by positivity) (by positivity),
-      one_mul]
-    calc
-      _ ≤ L * L^50 := mul_le_mul (by linarith only [hL])
-        (pow_le_pow_left₀ hlog.le hlog' 50) (by positivity) hp.le
-      _ = L^51 := (pow_succ' _ _).symm
-      _ ≤ _ := pow_le_pow_right₀ hL₁ (by decide)
-
-theorem slice_numbers (J K m B ε r : ℝ) (hJ : 0 < J) (hK : 0 < K)
-    (hB : 2*K ≤ J*B) (hr : 0 < r) (hr' : r ≤ 1/1000) (he : ε ≤ 1/1000)
-    (h : |J*m-K| ≤ 2*r*K+ε*K) :
-    0 < m ∧ 100*m ≤ 51*B ∧ 2*r*K/J ≤ 10*r*m := by
-  have herr : 2*r*K+ε*K ≤ (3/1000)*K := by
-    rw [← add_mul]
-    exact mul_le_mul_of_nonneg_right (by linarith only [hr',he]) hK.le
-  obtain ⟨hlo,hhi⟩ := abs_le.mp (h.trans herr)
-  refine ⟨pos_of_mul_pos_right (by linarith only [hlo,hK] : 0 < J*m) hJ.le,?_,?_⟩
-  · apply (mul_le_mul_iff_right₀ hJ).mp
-    linarith only [hhi,hB,hK]
-  · apply (div_le_iff₀ hJ).mpr
-    have hbound : 2*K ≤ 10*(J*m) := by linarith only [hlo,hK]
-    linarith only [mul_le_mul_of_nonneg_left hbound hr.le]
-
-end Five
-
 
 end
 
@@ -1510,7 +1020,7 @@ section
 /-! We only need one prefix whose two losses are small. Bounding
 their sum chooses this prefix without separate exceptional sets. -/
 namespace Five
-open Finset WordBall LowDegree Law Complement Eleven
+open Finset WordBall LowDegree Law _root_.Lax998107Proofs.Complement Eleven
 noncomputable section
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {j s : ℕ}
@@ -1536,117 +1046,10 @@ lemma blend_boundary (p q : Prob V) (E : Finset (Tuple V s)) :
   change p.w g * _ + q.w g * _ = 2*((p.w g+q.w g)/2 * _)
   ring
 
-lemma loss_nonneg (p : Prob V) (E : Finset (Tuple V (j+s))) (x : Tuple V j) :
-    0 ≤ p.E (loss E x) :=
-  sum_nonneg fun g _ => mul_nonneg (p.nonneg _) (loss_nn E x g)
-
 lemma boundary_nonneg (p : Prob V) (E : Finset (Tuple V s)) : 0 ≤ boundary p E :=
   sum_nonneg fun g _ => mul_nonneg (p.nonneg g) (sum_nonneg fun _ _ => abs_nonneg _)
 
-theorem choose_section (p q : Prob V) (E : Finset (Tuple V (j+s)))
-    (hn : j+s ≤ Fintype.card V) (he : 0 < E.card)
-    (hd : 2*E.card ≤ Fintype.card (Tuple V (j+s)))
-    {r ε : ℝ} (hr : 0 < r) (hu : r ≤ 1/1000) (heps : ε ≤ 1/1000) (hc : Close p j ε)
-    (hb : boundary (blend p q) E ≤ r*E.card) :
-    ∃ x : Tuple V j, 0 < (sectionAt E x).card ∧
-      100*(sectionAt E x).card ≤ 51*Fintype.card (Tuple ↥(outside x) s) ∧
-      p.E (loss E x) ≤ 10*r*(sectionAt E x).card ∧
-      q.E (loss E x) ≤ 10*r*(sectionAt E x).card := by
-  let J : ℝ := Fintype.card (Tuple V j)
-  let K : ℝ := E.card
-  have hj : 0 < Fintype.card (Tuple V j) := by
-    rw [label_card]
-    exact Nat.descFactorial_pos.mpr (by omega)
-  have hJ : 0 < J := Nat.cast_pos.mpr hj
-  have hK : 0 < K := Nat.cast_pos.mpr he
-  obtain ⟨x,hx⟩ := choose_below hj (fun x => p.E (loss E x) + q.E (loss E x))
-    (c:=2*r*K/J) (by
-      rw [sum_add_distrib,total_loss,total_loss,blend_boundary]
-      change 2*boundary (blend p q) E ≤ J*(2*r*K/J)
-      rw [mul_div_cancel₀ _ hJ.ne']
-      unfold K
-      linarith only [hb])
-  have hb' : 2*K ≤ J*Fintype.card (Tuple ↥(outside x) s) := by
-    rw [suffix_card]
-    unfold K J
-    rw [full_card] at hd
-    exact_mod_cast hd
-  have hp : p.E (loss E x) ≤ 2*r*K/J :=
-    (le_add_of_nonneg_right (loss_nonneg q E x)).trans hx
-  have hq : q.E (loss E x) ≤ 2*r*K/J :=
-    (le_add_of_nonneg_left (loss_nonneg p E x)).trans hx
-  have hc' := (relative_size p E x hc).trans
-    (add_le_add_left (mul_le_mul_of_nonneg_left hp hJ.le) (ε*K))
-  rw [mul_div_cancel₀ _ hJ.ne'] at hc'
-  obtain ⟨hpos,hfrac,hcost⟩ := slice_numbers J K (sectionAt E x).card _ ε r
-    hJ hK hb' hr hu heps hc'
-  exact ⟨x,Nat.cast_pos.mp hpos,by exact_mod_cast hfrac,hp.trans hcost,hq.trans hcost⟩
-
 end
 end Five
-
-end
-
--- FiveSize.lean
-section
-
-/-! The atom forced by the seven-point separation lemma is larger
-than any atom obtained by conditioning the uniform ball law. -/
-namespace Five
-open Finset WordBall Law LowDegree Complement
-
-theorem size_contradiction {V : Type*} [Fintype V] [DecidableEq V]
-    (S : Finset (Equiv.Perm V)) (W j C : ℕ) (x : Tuple V j)
-    (hL : 100000000 ≤ Real.log (Fintype.card V))
-    (hsmall : 100*j ≤ Fintype.card V)
-    (ht : ((j+6:ℕ):ℝ)+((C+1:ℕ):ℝ)*Real.log (Fintype.card V) ≤ exponent S W)
-    (t : ℝ)
-    (ha : (Fintype.card ↥(outside x):ℝ)^(-(C:ℝ)*Real.log (Fintype.card ↥(outside x))) ≤ t)
-    (hu : t*(ball S W).card ≤ 4*(Fintype.card (Tuple V j):ℝ)) : False := by
-  let n := Fintype.card V
-  let N := Fintype.card ↥(outside x)
-  change 100000000 ≤ Real.log n at hL
-  have hn : 1 < n := by
-    by_contra! h
-    have hle : (n:ℝ) ≤ 1 := by exact_mod_cast h
-    linarith only [hL,Real.log_nonpos (Nat.cast_nonneg n) hle]
-  have hn' : 0 < (n:ℝ) := Nat.cast_pos.mpr (by omega)
-  have hN : 1 ≤ N := by
-    change 100*j ≤ n at hsmall
-    unfold N
-    rw [Complement.card]
-    change 1 ≤ n-j
-    omega
-  have hN' : 0 < (N:ℝ) := Nat.cast_pos.mpr hN
-  have hNl : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast hN)
-  have hle : Real.log N ≤ Real.log n :=
-    Real.log_le_log hN' (Nat.cast_le.mpr (by unfold N n; rw [Complement.card]; exact Nat.sub_le _ _))
-  have hsq := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hNl hle 2)
-    (Nat.cast_nonneg (α:=ℝ) C)
-  change (N:ℝ)^(-(C:ℝ)*Real.log N) ≤ t at ha
-  have hpos := Real.rpow_pos_of_pos hN' (-(C:ℝ)*Real.log N)
-  have ht' : 0 < t := hpos.trans_le ha
-  have hlo := Real.log_le_log hpos ha
-  rw [Real.log_rpow hN'] at hlo
-  have hb : 0 < ((ball S W).card:ℝ) :=
-    Nat.cast_pos.mpr (card_pos.mpr ⟨_,WordBall.one_mem _ _⟩)
-  have hj : Fintype.card (Tuple V j) ≤ n^j := by
-    have h := Fintype.card_le_of_injective (fun z : Tuple V j => (z : Fin j → V))
-      (fun _ _ he => Function.Embedding.ext (congrFun he))
-    rwa [Fintype.card_fun,Fintype.card_fin] at h
-  have hcast : (Fintype.card (Tuple V j):ℝ) ≤ (n:ℝ)^j := by exact_mod_cast hj
-  have hhi := Real.log_le_log (mul_pos ht' hb)
-    (hu.trans (mul_le_mul_of_nonneg_left hcast (by norm_num)))
-  rw [Real.log_mul ht'.ne' hb.ne',Real.log_mul (by norm_num) (by positivity),Real.log_pow] at hhi
-  have hL' : 0 < Real.log n := by linarith only [hL]
-  unfold exponent at ht
-  have hball := (le_div_iff₀ hL').mp ht
-  change (((j+6:ℕ):ℝ)+((C+1:ℕ):ℝ)*Real.log n)*Real.log n ≤ Real.log (ball S W).card at hball
-  push_cast at hball
-  linarith only [hlo,hsq,hhi,hball,hL,sq_nonneg (Real.log n),
-    Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 4)]
-
-end Five
-
 
 end

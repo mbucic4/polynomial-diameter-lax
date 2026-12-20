@@ -301,7 +301,6 @@ theorem Walk.mean_test_bound (W : Walk G A B) (bad : A → Prop) [DecidablePred 
 end PrefixMixing
 
 
-
 end
 
 -- DeletionStep.lean
@@ -341,21 +340,6 @@ theorem distinctSum_le (A : Finset α) (f : α → ℝ) :
   simp only [one_mul, one_pow, sum_const, nsmul_eq_mul, mul_one] at cs
   rw [distinctSum_eq]
   linarith only [cs]
-
-/-- The same bound for the inner product of two real vectors. -/
-theorem vector_distinct_le {ι : Type*} (I : Finset ι) (A : Finset α) (f : α → ι → ℝ) :
-    (A.card : ℝ) * (∑ x ∈ A, ∑ y ∈ A.erase x, ∑ i ∈ I, f x i * f y i) ≤
-    ((A.card : ℝ) - 1) * ∑ i ∈ I, (∑ x ∈ A, f x i)^2 := by
-  have h := sum_le_sum (s := I) fun i _ => distinctSum_le A (fun x => f x i)
-  rw [← mul_sum, ← mul_sum] at h
-  apply le_trans _ h
-  apply le_of_eq
-  congr 1
-  unfold distinctSum
-  rw [sum_comm (s := I)]
-  apply sum_congr rfl
-  intro x _
-  rw [sum_comm]
 
 /-- Count incidences by deleting a distinguished point, or by adjoining it. -/
 theorem incidence (U : Finset α) (k : ℕ) (f : Finset α → α → ℝ) :
@@ -540,18 +524,7 @@ theorem deletion_recurrence (U : Finset α) (k : ℕ) (hk : k+2 ≤ U.card)
     (Nat.cast_pos.mpr (by omega)) (Nat.cast_pos.mpr (by omega))
     (count_edges U (k+1)) (count_edges U k) (deletion_bound U k hk f)
 
-/-- Coordinatewise version for any finite real vector or matrix field.
-The sum over I is its squared Euclidean or Frobenius norm. -/
-theorem vector_deletion_recurrence {ι : Type*} (I : Finset ι) (U : Finset α)
-    (k : ℕ) (hk : k+2 ≤ U.card) (F : ι → Finset α → ℝ) :
-    (∑ i ∈ I, energy U (k+2) (up (k+2) (F i))) ≤
-      1 / ((k+2 : ℕ) : ℝ) * (∑ i ∈ I, energy U (k+1) (F i)) +
-      ((k+1 : ℕ) : ℝ) / ((k+2 : ℕ) : ℝ) * (∑ i ∈ I, energy U k (down U k (F i))) := by
-  rw [mul_sum, mul_sum, ← sum_add_distrib]
-  exact sum_le_sum fun i _ => deletion_recurrence U k hk (F i)
-
 end DeletionStep
-
 
 
 end
@@ -602,35 +575,6 @@ variable [DecidableEq α]
 /-- The available labels in position i are those not used in other positions. -/
 def available (z : ι → α) (i : ι) : Finset α :=
   ((univ.erase i).image z)ᶜ
-
-/-- It suffices to check harmonicity at injective tuples and to sum there over
-the available labels only. This justifies extending the original row by zero. -/
-theorem harmonic_of_available {f : (ι → α) → ℝ} (hz : ∀ z, f z ≠ 0 → Function.Injective z)
-    (hf : ∀ z, Function.Injective z → ∀ i,
-      ∑ a ∈ available z i, f (Function.update z i a) = 0) : Harmonic f := by
-  intro i z
-  by_cases h : ∃ a, f (Function.update z i a) ≠ 0
-  · obtain ⟨a, ha⟩ := h
-    let x := Function.update z i a
-    have hx := hf x (hz x ha) i
-    have eq : (∑ b ∈ available x i, f (Function.update x i b)) =
-        ∑ b, f (Function.update x i b) := by
-      apply sum_subset (subset_univ _)
-      intro b _ hb
-      by_contra hne
-      apply hb
-      apply mem_compl.mpr
-      intro hmem
-      obtain ⟨j, hj, he⟩ := mem_image.mp hmem
-      have hji := (mem_erase.mp hj).1
-      apply hji
-      apply hz _ hne
-      rw [Function.update_of_ne hji, Function.update_self, he]
-    rw [eq] at hx
-    simpa only [x, Function.update_idem] using hx
-  · apply sum_eq_zero
-    intro a _
-    exact not_not.mp (fun ha => h ⟨a, ha⟩)
 
 /-- One unrestricted coordinate makes the whole rectangular sum vanish. -/
 private lemma box_zero {f : (ι → α) → ℝ} (hf : Harmonic f)
@@ -1062,7 +1006,6 @@ theorem extend_away {α ι : Type*} [Fintype α] [Fintype ι]
       (congrArg Subtype.val (hq i))
 
 end ExtendTuples
-
 
 
 end
@@ -1554,8 +1497,6 @@ theorem field_layer_bound [Fintype V] [Fintype G] {m i : ℕ}
 
 end
 end LowDegree
-
-
 
 
 end

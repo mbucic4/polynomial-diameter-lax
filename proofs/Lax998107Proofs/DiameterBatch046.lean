@@ -14,7 +14,7 @@ section
 
 /-! # The one- and two-point orbits of the model law -/
 namespace HexPrefix
-open Real Finset Equiv Law LowDegree Complement Hexagon.Anchor
+open Real Finset Equiv Law LowDegree _root_.Lax998107Proofs.Complement Hexagon.Anchor
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
@@ -231,7 +231,7 @@ end HexPrefix
 
 /-! # Transferring the decoding test from the invariant law -/
 namespace HexPrefix
-open Real Finset Equiv Law LowDegree Complement Hexagon.Anchor
+open Real Finset Equiv Law LowDegree _root_.Lax998107Proofs.Complement Hexagon.Anchor
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S C : Finset (Perm V)} {R i : ℕ} {P : Tuple V i} {α : ℝ} {u : V → V → ℝ}
@@ -1153,7 +1153,6 @@ end
 end Hexagon.Start
 
 
-
 end
 
 -- HexStartCut.lean
@@ -1260,7 +1259,6 @@ theorem amplify {q : ℝ} (hq : 1 ≤ q) (hp : p.Supported S W)
 
 end
 end Hexagon.Start
-
 
 
 end
@@ -1374,7 +1372,6 @@ theorem initial (hs : Separation A C) (ha : A < H) (hc : 1 ≤ C) :
 
 end
 end Hexagon.Start
-
 
 
 end

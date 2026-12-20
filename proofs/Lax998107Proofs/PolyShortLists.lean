@@ -401,29 +401,6 @@ theorem decode {hm : 0 < m} {v w : Star B G a b} (e : name hm v = name hm w) :
 
 variable [Fintype Ω] {p : Dist Ω}
 
-theorem rare (H : Scale (Fintype.card V) t m s)
-    (hg : Spread p G (4*s) (4/(Fintype.card V:ℝ))) :
-    p.mass (starEvent B G a b) ≤ 1/10 := by
-  let C := (V × V) × (Fin 10 → Fin (2*m) × V)
-  let q : ℝ := 4/(Fintype.card V:ℝ)
-  have hl : (Fintype.card C:ℝ) * q^20 ≤ 1/10 := by
-    have he : (Fintype.card C:ℝ) =
-        (Fintype.card V:ℝ)^2 * (2*m*Fintype.card V:ℝ)^10 := by simp [C,sq]
-    rw [he]
-    exact H.star_num
-  refine le_trans (p.coded (fun w : Star B G a b => w.draw) (name H.bin)
-    (fun _ h => h) (show 0 ≤ q^20 by positivity) ?_) hl
-  intro w
-  let x := arrowInputs a w.alt w.x
-  let y := fun i => G w.draw (x i)
-  have ht : Fintype.card (Fin 10 ⊕ Fin 10) = 20 := by simp
-  have hu := hg (ht.le.trans (by have := H.path; omega)) x y (arrowInputs_inj w.inj w.free)
-  rw [ht] at hu
-  refine (p.bound ?_).trans hu
-  rintro u ⟨v,rfl,e⟩ (i|i)
-  · exact (decode e i).1
-  exact (decode e i).2
-
 end Star
 end
 end PolyDiam.Short
@@ -970,10 +947,6 @@ theorem product_step : ProductStep 0 := by
   exact query_product H
 
 theorem list_step : ListStep powerBudget 0 rho := step_of_product product_step
-
-theorem short_lists {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)}
-    {U W k : ℕ} (H : Sparse S U W k powerBudget rho) : Lists S W :=
-  lists_of_product H (query_product H)
 
 end PolyDiam.Short
 

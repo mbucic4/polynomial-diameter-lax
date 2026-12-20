@@ -15,15 +15,4 @@ def SymmetricGraphBound : Prop :=
       (mulCayley S).Connected ∧ ((mulCayley S).diam : ℝ) ≤
         exp (C * log n * log (2 + log (log n)))
 
-theorem conditional_diameter {H A : ℝ} {E e d₁ d₂ : ℕ}
-    (hp : 0 < H) (volume : Volume H A d₁)
-    (cycles : HexOrder.CycleInput (2*H+2) E e d₂)
-    (drop : RankDrop) :
-    GraphBound ∧ WordBound ∧ SymmetricGraphBound := by
-  have ho : LargeOrder (2*H+2) (HexOrder.exponent (2*H+2) (E+3) (e*4))
-      (max d₂ ⌈exp (2*H+2+1)⌉₊) :=
-    HexOrder.large_order_of_cycles (by linarith only [hp] : 0 < 2*H+2) cycles
-  have ha : AlternatingBound := diameter_from_blocks hp volume ho (quadratic_exit drop)
-  exact ⟨graph ha,words ha,HexSym.symmetric_graph ha⟩
-
 end Hexagon

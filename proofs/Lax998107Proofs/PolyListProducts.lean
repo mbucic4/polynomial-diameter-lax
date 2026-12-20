@@ -313,11 +313,6 @@ theorem lists_of_powers (H : Sparse S U W k b rho) {h : Perm V}
   have hbot : ((cyc h l).card:ℝ) ≤ 2*E.card := by exact_mod_cast he
   exact le_of_mul_le_mul_left (htop.trans hbot) (by norm_num : (0:ℝ) < 2)
 
-theorem list_of_power_step {b n₀ : ℕ} (h : PowerStep b n₀) : ListStep b n₀ rho := by
-  intro X _ _ S U W k hn hs
-  obtain ⟨g,hg⟩ := h S U W k hn hs
-  exact lists_of_powers hs hg
-
 end
 end PolyDiam.Short
 
@@ -571,10 +566,6 @@ variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
 
 def orbit (S : Finset (Perm V)) (W : ℕ) (h : Perm V) :=
   (ball S W).image fun a => a * h * a⁻¹
-
-theorem orbit_nonempty (S : Finset (Perm V)) (W : ℕ) (h : Perm V) :
-    (orbit S W h).Nonempty :=
-  ⟨_,mem_image_of_mem _ (one_mem S W)⟩
 
 theorem orbit_size (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : Perm V) :
     (ball S W).card ≤ (orbit S W h).card * (central S W h).card := by

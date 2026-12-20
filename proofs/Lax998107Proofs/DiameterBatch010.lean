@@ -89,7 +89,6 @@ end
 end Fourteen
 
 
-
 end
 
 -- MinTransitive.lean
@@ -187,7 +186,6 @@ end
 end Fourteen
 
 
-
 end
 
 -- CentralGap.lean
@@ -267,7 +265,6 @@ end
 end Fourteen
 
 
-
 end
 
 -- LemmaFourteen.lean
@@ -337,36 +334,7 @@ theorem lemma_fourteen_of_bounds (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : Equiv.Per
   · rw [hc]
     exact hrest.trans (Nat.cast_le.mpr hr)
 
-/-- Lemma 14 with H = 10^8 and log n ≥ 1. The last two lines express
-nine-transitivity of the subgroup of permutations of Y itself. -/
-theorem lemma_fourteen (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : Equiv.Perm V)
-    (hh : h ∈ ball S W) (hL : 1 ≤ Real.log (Fintype.card V))
-    (hl : 100000000 * Real.log (Fintype.card V) ≤ (k:ℝ))
-    (hu : (k:ℝ) ≤ ((fixed h).card:ℝ)^((1:ℝ)/3))
-    (ht : ∀ p q : Tuple V k, ∃ g ∈ ball S W, ∀ i, g (p i) = q i)
-    (hlog : Real.log (ball S (4*W)).card ≤ (k:ℝ)*Real.log (Fintype.card V) +
-      (1/10000000:ℝ)*k*Real.log (fixed h).card) :
-    ∃ X Y : Finset V, X ⊆ fixed h ∧ Y ⊆ fixed h \ X ∧
-      (X.card:ℝ) ≤ 1000 * Real.log (fixed h).card ∧
-      ((fixed h).card:ℝ)^((9999:ℝ)/10000) ≤ Y.card ∧
-      (∀ g ∈ central S W h X, Y.image g = Y) ∧
-      ∃ P : Finset (Equiv.Perm ↥Y),
-        (∀ s, s ∈ P ↔ ∃ g ∈ central S W h X, ∀ y : ↥Y, (s y).val = g y.val) ∧
-        (Y.card:ℝ)^((9998:ℝ)/10000*k) ≤ P.card ∧
-        ∀ p q : Tuple ↥Y 9, ∃ g ∈ Subgroup.closure (P : Set (Equiv.Perm ↥Y)),
-          ∀ i, g (p i) = q i := by
-  have hk : 100000000 ≤ k := by
-    exact_mod_cast (show (100000000:ℝ) ≤ k by linarith only [hL,hl])
-  have hf := cube_bound _ _ hu
-  have hf0 : 0 < (fixed h).card := (pow_pos (by omega : 0 < k) 3).trans_le hf
-  have he := Real.log_le_log (Nat.cast_pos.mpr hf0) (Nat.cast_le.mpr (card_le_univ (fixed h)))
-  have hfk : 100000000 * Real.log (fixed h).card ≤ (k:ℝ) := by linarith only [he,hl]
-  obtain ⟨X,Y,hx,hy,hbudget,_,hbig,_,hp,_,hact⟩ :=
-    lemma_fourteen_of_bounds hs h hh hk hfk hf ht hlog
-  exact ⟨X,Y,hx,hy,hbudget,hbig,hp,hact⟩
-
 end WordBall
-
 
 
 end
@@ -418,7 +386,6 @@ end
 end Fifteen
 
 
-
 end
 
 -- ConjLength.lean
@@ -464,7 +431,6 @@ theorem fraction (h : Equiv.Perm V) (hn : 3 ≤ Fintype.card V)
     linarith only [hr]
 
 end Fifteen
-
 
 
 end
@@ -737,7 +703,6 @@ end
 end Fifteen
 
 
-
 end
 
 -- PowerError.lean
@@ -787,7 +752,6 @@ theorem power_error (n q : ℕ) (hL : 100000000 ≤ Real.log n)
   linarith only [hmul]
 
 end Fifteen
-
 
 
 end
@@ -853,7 +817,6 @@ theorem common_moments (p : Prob V) (h : Equiv.Perm V) (q : ℕ)
 
 end
 end Fifteen
-
 
 
 end
@@ -1061,7 +1024,6 @@ end
 end Fifteen
 
 
-
 end
 
 -- ReductionLength.lean
@@ -1145,7 +1107,6 @@ theorem room (n q : ℕ) (m : ℝ) (hL : 100000000 ≤ Real.log n)
 end Fifteen
 
 
-
 end
 
 -- ReductionLaw.lean
@@ -1208,7 +1169,6 @@ end
 end Fifteen
 
 
-
 end
 
 -- ConjugateProduct.lean
@@ -1260,7 +1220,6 @@ theorem lemma_fifteen (hs : ∀ g ∈ S, g⁻¹ ∈ S)
   exact mul_le_mul_of_nonneg_left hq (by positivity)
 
 end WordBall
-
 
 
 end
@@ -1339,37 +1298,7 @@ theorem lemma_fifteen_of_accurate (hs : ∀ g ∈ S, g⁻¹ ∈ S)
   lemma_fifteen hs hL p (fun g hg => ball_mono hur (hsup g hg))
     (mix_of_accurate p hL hd hn hp) h hh hf hm
 
-/-- At the radius where Lemma 12 tests fixed points, either its growth
-conclusion holds or we obtain a word in the fixed-point range of Lemma 15. -/
-theorem lemma_twelve_or_reduction (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hL : 100000000 ≤ Real.log (Fintype.card V))
-    (p : Prob V) (hsup : p.Supported S U)
-    (hd : Real.log (Fintype.card V) ≤ (D:ℝ)) (hn : D ≤ Fintype.card V)
-    (hp : Accuracy.Accurate D p.w)
-    (hl : Real.log (Fintype.card V) ≤ (j:ℝ))
-    (hu : (j:ℝ) ≤ (Fintype.card V:ℝ)^((999:ℝ)/1000)+1)
-    (hr : 1 ≤ r) (hmix : StabilizerMixing S U j r) :
-    let L := Real.log (Fintype.card V)
-    let R := ⌊(U:ℝ)*L^12⌋₊
-    (∀ h ∈ ball S R, h ≠ 1 →
-      51 * Fintype.card V < 100 * (univ.filter (fun x => h x ≠ x)).card) →
-    (j:ℝ)*L + (1/1000:ℝ)*j*Real.log j ≤ Real.log (ball S (10*U)).card ∨
-    ∃ w ∈ ball S ⌊3*(R:ℝ)*L⌋₊,
-      (Fintype.card V:ℝ)^((98:ℝ)/100) ≤ ((fixed w).card:ℝ) ∧
-      ((fixed w).card:ℝ) ≤ (Fintype.card V:ℝ)^((999:ℝ)/1000) := by
-  intro L R hm
-  by_cases hcap : ∀ h ∈ ball S R, h ≠ 1 →
-      ((fixed h).card:ℝ) ≤ (Fintype.card V:ℝ)^((999:ℝ)/1000)
-  · exact Or.inl (lemma_twelve_from_eleven hs hL hl hu hr hmix hcap)
-  · push Not at hcap
-    obtain ⟨h,hh,hne,hf⟩ := hcap
-    have hR : U ≤ R := by
-      have h1 : 1 ≤ L := by unfold L; linarith only [hL]
-      exact Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg _) (one_le_pow₀ h1))
-    exact Or.inr (lemma_fifteen_of_accurate hs hL p hsup hR hd hn hp h hh hf (hm h hh hne))
-
 end WordBall
-
 
 
 end
@@ -1443,15 +1372,8 @@ lemma exp_mono (S : Finset (Equiv.Perm V)) (hL : 100000000 ≤ Real.log (Fintype
     (hr : W ≤ R) : exponent S W ≤ exponent S R :=
   div_le_div_of_nonneg_right (log_ball_mono S hr) (by linarith only [hL])
 
-lemma stab_mono {j r : ℕ} (h : StabilizerMixing S W j r) (hr : W ≤ R) :
-    StabilizerMixing S R j r := by
-  obtain ⟨x,hx,u,hu,hf,hw⟩ := h
-  exact ⟨x,hx.trans_le (Nat.mul_le_mul_left _ (card_le_card (image_mono _ (ball_mono (S:=S) hr)))),
-    u,fun g hg => ball_mono (Nat.mul_le_mul_left 2 hr) (hu g hg),hf,hw⟩
-
 end
 end Sixteen
-
 
 
 end
@@ -1509,106 +1431,6 @@ theorem reach_accurate (hs : ∀ g ∈ S, g⁻¹ ∈ S) (hd : 1 ≤ D)
   have herr : σ.Err D (1/8) := fun x f hf => (((accurate_iff σ D).mp hmix) x f hf).trans he
   obtain ⟨u,hu,hmin⟩ := Ten.mixing hs hσ herr
   exact reach_mass hu hmin
-
-private theorem repeated_mean {k q : ℕ} (u : Prob V)
-    (hn : 2 ≤ Fintype.card V)
-    (hk : k ≤ Fintype.card V) (hq : 100 * Real.log (Fintype.card V) ≤ (q : ℝ))
-    (he : u.Err k ((1/8 : ℝ)^q)) :
-    meanTV u k ≤ (Fintype.card V : ℝ)^(-40 : ℝ) := by
-  have hn' : 0 < (Fintype.card V : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hpow : (1/8 : ℝ)^q ≤ (Fintype.card V : ℝ)^(-40 : ℝ) := calc
-    _ ≤ Real.exp (-1/2)^q := pow_le_pow_left₀ (by norm_num)
-      (le_trans (by norm_num) (Real.add_one_le_exp (-1/2))) _
-    _ ≤ _ := by
-      rw [← Real.exp_nat_mul, Real.rpow_def_of_pos hn', Real.exp_le_exp]
-      linarith only [hq,Nat.cast_nonneg (α := ℝ) q]
-  have hb (z : Tuple V k) : Ten.dist u z ≤ (Fintype.card V : ℝ)^(-40 : ℝ) := by
-    have hrow := (err_iff u k _).mp he z
-    unfold Ten.dist imageMass
-    linarith only [hrow,hpow,Real.rpow_pos_of_pos hn' (-40 : ℝ)]
-  have hc : (Fintype.card (Tuple V k) : ℝ) ≠ 0 := by
-    rw [label_card]
-    exact (Nat.cast_pos.mpr (Nat.descFactorial_pos.mpr hk)).ne'
-  refine (av_mono hb).trans_eq ?_
-  rw [av, sum_const, card_univ, nsmul_eq_mul, inv_mul_cancel_left₀ hc]
-
-private theorem repeat_radius {k q : ℕ} {L : ℝ} (hL : 100000000 ≤ L)
-    (hk : (k : ℝ) ≤ 5 * L^4) (hq : q = ⌈100 * L⌉₊) (W U : ℕ) :
-    ((2*q*(k*(q*(W+U))) : ℕ) : ℝ) ≤ 10^7 * ((W : ℝ)+U) * L^6 := by
-  have h : 0 ≤ L := by linarith
-  have hc : (q : ℝ) ≤ 101*L := by
-    rw [hq]
-    exact (Nat.ceil_lt_add_one (show 0 ≤ 100*L by positivity)).le.trans (by linarith)
-  push_cast
-  calc
-    _ ≤ 2*(101*L)*(5*L^4*(101*L*((W : ℝ)+U))) := by gcongr
-    _ = 102010 * ((W : ℝ)+U) * L^6 := by ring
-    _ ≤ _ := by gcongr; norm_num
-
-private lemma first_two_le (n : ℕ) (hL : 100000000 ≤ Real.log (n:ℝ)) : 2 ≤ n := by
-  by_contra! h
-  have h1 : (n:ℝ) ≤ 1 := by exact_mod_cast (by omega : n ≤ 1)
-  linarith only [hL,Real.log_nonpos (Nat.cast_nonneg n) h1]
-
-/-- Amplifying the first-range law before conditioning allows any prefix
-with room for two additional points. -/
-theorem first_stabilizer (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
-    (hL : 100000000 ≤ Real.log (Fintype.card V))
-    (hT : 100000 * Real.log (Fintype.card V) ≤ exponent S W)
-    (hT' : exponent S W ≤ 5 * Real.log (Fintype.card V)^4)
-    (hD : D = ⌊(1-eta) * exponent S W⌋₊)
-    {F : ℝ} (hF : Real.log (Fintype.card V)^20 ≤ F)
-    (hF' : F ≤ (Fintype.card V:ℝ)^((999:ℝ)/1000))
-    (hfix : ∀ g ∈ ball S (2*W), g ≠ 1 → ((fixed g).card:ℝ) ≤ F)
-    (hσ : σ.Supported S U) (hinv : ∀ g, σ.w g⁻¹ = σ.w g)
-    (hmix : Accuracy.Accurate D σ.w) :
-    let m := ⌊exponent S W-1⌋₊
-    let k := m - ⌈10000 * Real.log F⌉₊
-    ∀ j : ℕ, j+2 ≤ k → ∃ R : ℕ,
-      (R:ℝ) ≤ 10^7 * ((W:ℝ)+U) * Real.log (Fintype.card V)^6 ∧
-      StabilizerMixing S R j 1 := by
-  intro m k j hj
-  have hn := first_two_le _ hL
-  have ht : 2 ≤ exponent S W := by linarith only [hL,hT]
-  obtain ⟨hm,hhalf,hmt,htn⟩ := sizes hs h hn ht m rfl
-  have hcap : ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ ⌊F⌋₊ :=
-    fun g hg he => Nat.le_floor (hfix g hg he)
-  have hmF := le_fixed_cap hs hcap hn hm hmt
-  have hd : 2 ≤ D := by
-    rw [hD]
-    apply Nat.le_floor
-    norm_num [eta]
-    linarith only [hT,hL]
-  have hd' : D ≤ Fintype.card V := by
-    rw [hD]
-    refine Nat.cast_le (α:=ℝ) |>.mp ((Nat.floor_le ?_).trans ?_)
-    · norm_num [eta]
-      linarith only [ht]
-    · unfold eta
-      linarith only [htn,ht]
-  have hkm : k ≤ m := Nat.sub_le _ _
-  let q := ⌈100 * Real.log (Fintype.card V)⌉₊
-  have hg : Good (chunk S W σ q) k (1/16) := by
-    refine budget hs hcap hkm hhalf hd hd' hinv hmix ?_
-    intro i hi
-    exact small_nums hn hL hT hT' hF hF' rfl hD rfl rfl hd hhalf hmF hi
-  obtain ⟨p,hp,herr⟩ := hg.every (hkm.trans hm) (by norm_num) (length_bound hσ W q)
-  have he : p.Err k (1/8) := by
-    rw [err_iff]
-    intro x
-    have hrow := herr x
-    unfold Ten.dist imageMass at hrow
-    linarith only [hrow]
-  have hq : 100 * Real.log (Fintype.card V) ≤ (q : ℝ) := Nat.le_ceil _
-  have hq1 : 1 ≤ q := by
-    exact_mod_cast (show (1 : ℝ) ≤ q by linarith only [hL,hq])
-  obtain ⟨u,he',hu,_⟩ := Law.Prob.amplify hs he (by norm_num) hp q hq1
-  have hk : (k : ℝ) ≤ 5 * Real.log (Fintype.card V)^4 :=
-    (Nat.cast_le.mpr hkm).trans (hmt.le.trans hT')
-  refine ⟨_,repeat_radius (q := q) hL hk rfl W U,?_⟩
-  apply stabilizer_mixing hs hu le_rfl (by simpa only [mul_one] using hj : j+2*1 ≤ k)
-    (hkm.trans hm)
-  simpa only [Nat.cast_one, mul_one] using repeated_mean u hn (hkm.trans hm) hq he'
 
 end
 end WordBall

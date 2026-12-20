@@ -275,7 +275,6 @@ end
 end PolyDiam.ManyStep
 
 
-
 end
 
 -- PolyManyFamily
@@ -362,7 +361,6 @@ end
 end PolyDiam.ManyStep
 
 
-
 end
 
 -- PolyManyBad
@@ -431,7 +429,6 @@ lemma fixed_image (r : Perm V × Perm V) (x y : X) :
 end Family
 end
 end PolyDiam.ManyStep
-
 
 
 end
@@ -513,7 +510,6 @@ theorem jump
 end Family
 end
 end PolyDiam.ManyStep
-
 
 
 end
@@ -638,10 +634,6 @@ theorem mem_sector (g : Perm V) (x : V) : x ∈ sector H g ↔ g x ∈ H := by
   rw [sector,mem_image]
   exact ⟨fun ⟨z,hz,e⟩ => by rw [← e]; simpa using hz,
     fun hx => ⟨_,hx,g.symm_apply_apply _⟩⟩
-
-omit [Fintype V] in
-theorem sector_card (g : Perm V) : (sector H g).card = H.card :=
-  card_image_of_injective _ g⁻¹.injective
 
 lemma sum_hit : (∑ x, hit A x) = A.card := by
   simp [hit]
@@ -834,14 +826,6 @@ lemma near (hn : 0 < (n:ℝ)) (hi : 4*(i:ℝ)^2 ≤ n) :
   have h : (i:ℝ)^2/n ≤ 1/4 := (div_le_iff₀ hn).mpr (by linarith only [hi])
   linarith only [lower hn i,h]
 
-lemma swap_base (n m i : ℕ) :
-    falling n m i = falling m m i * ((m:ℝ)/n)^i := by
-  by_cases hm : (m:ℝ) = 0
-  · obtain rfl : m = 0 := by exact_mod_cast hm
-    cases i <;> simp [falling]
-  rw [falling,falling,div_pow]
-  field_simp
-
 end falling
 
 variable {V : Type} [Fintype V] {i : ℕ}
@@ -853,7 +837,6 @@ lemma rho_falling (H : Finset V) (hn : 0 < (Fintype.card V:ℝ)) :
 
 end
 end PolyDiam.ManyStep
-
 
 
 end

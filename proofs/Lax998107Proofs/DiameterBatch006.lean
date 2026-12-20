@@ -376,7 +376,6 @@ theorem exists_parts (x : Tuple V i) (hsize : 4*r^2 ≤ Fintype.card V-i)
 end Decompose
 
 
-
 end
 
 -- StepBridge.lean
@@ -577,7 +576,6 @@ theorem left_act (x : Tuple V (i+r)) (g : Equiv.Perm V) :
     left (onTuple (i+r) g x) = onTuple i g (left x) := rfl
 theorem right_act (x : Tuple V (i+r)) (g : Equiv.Perm V) :
     right (onTuple (i+r) g x) = postperm (Fin r) g (right x) := rfl
-
 
 
 /-- A small-coordinate test only sees an (i+r)-tuple. -/
@@ -835,25 +833,6 @@ def WithinTV (p : Prob V) (k : ℕ) (ε : ℝ) : Prop :=
   ∀ x : Tuple V k, (∑ y : Tuple V k, |p.imageMass x y -
     (Fintype.card (Tuple V k) : ℝ)⁻¹|) / 2 ≤ ε
 
-lemma within_iff : WithinTV p k ε ↔ p.Err k (2*ε) := by
-  rw [err_iff]
-  unfold WithinTV imageMass
-  constructor <;> intro h x <;> linarith only [h x]
-
-/-- Equation (15) in total variation units. The input on harmonic tests
-is supplied by Blocks.contracts from the word ball. -/
-theorem equation_fifteen (hq : Contracts q J t δ) (hp : WithinTV p k ε)
-    (ht : 2*t ≤ k) (hk : k ≤ J) (hn : 16*t^2+J ≤ Fintype.card V)
-    (he : 0 ≤ ε) (hd : 0 ≤ δ) (ht' : 1 ≤ t) :
-    WithinTV (p.thenP q) (min (k+t) J) (4 * (3:ℝ)^(2*t) * (ε+δ)) ∧
-    4 * (3:ℝ)^(2*t) * (ε+δ) ≤ Real.exp (10*t) * (ε+δ) := by
-  refine ⟨within_iff.mpr ?_,mul_le_mul_of_nonneg_right (Iteration.factor_exp t ht')
-    (add_nonneg he hd)⟩
-  intro x f hf
-  refine (add_block hq (within_iff.mp hp) ht hk hn (by positivity) hd x f hf).trans ?_
-  rw [mul_left_comm (2:ℝ) (4 * (3:ℝ)^(2*t)) (ε+δ)]
-  exact mul_le_mul_of_nonneg_left (by linarith only [hd]) (by positivity)
-
 end Blocks
 
 namespace WordBall
@@ -899,24 +878,6 @@ theorem proposition_nine (hsymm : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
   · apply (accurate_iff ρ J).mpr
     intro x f hf
     exact ((hρ x f hf).trans hErr).trans (by linarith only [Real.exp_pos (-10 * (J:ℝ))])
-
-/-- In particular, one law controls all events for every starting J-tuple. -/
-theorem proposition_nine_events (hsymm : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
-    (hn : 9 ≤ Fintype.card V)
-    (hD : (100/alpha) * Real.log (Fintype.card V) ≤ D)
-    (hJ : D < J) (hJ₁ : (J : ℝ) ≤ (1 + alpha/1000) * D)
-    (hJ₂ : (J : ℝ) ≤ (1 - eta) * exponent S W)
-    (hJ₃ : (J : ℝ) ≤ (Fintype.card V : ℝ)^((1 : ℝ)/1000))
-    (hσ : σ.Supported S W) (hinv : ∀ g, σ.w g⁻¹ = σ.w g)
-    (hmix : Accuracy.Accurate D σ.w) :
-    ∃ (R : ℕ) (ρ : Prob V), (R : ℝ) ≤ 10^30 * W * (Real.log (Fintype.card V))^2 ∧
-      ρ.Supported S R ∧ (∀ g, ρ.w g⁻¹ = ρ.w g) ∧ Accuracy.Accurate J ρ.w ∧
-      ∀ (x : Tuple V J) (A : Finset (Tuple V J)),
-        |(∑ g, if onTuple J g x ∈ A then ρ.w g else 0) -
-          (A.card : ℝ) / Fintype.card (Tuple V J)| ≤ Real.exp (-10 * J) := by
-  obtain ⟨R,ρ,hR,hs,hi,ha⟩ := proposition_nine hsymm h hn hD hJ hJ₁ hJ₂ hJ₃ hσ hinv hmix
-  refine ⟨R,ρ,hR,hs,hi,ha,fun x A => ?_⟩
-  exact (((accurate_iff ρ J).mp ha).event x A).trans (by linarith)
 
 end WordBall
 
@@ -1199,7 +1160,7 @@ section
 Average over the points available outside the prefix. Subtracting this
 average gives a harmonic test on one position.
 -/
-open Finset LowDegree Law Law.Prob PrefixMixing MatrixTransfer StepBridge TupleSplit Complement
+open Finset LowDegree Law Law.Prob PrefixMixing MatrixTransfer StepBridge TupleSplit _root_.Lax998107Proofs.Complement
 
 namespace Ten
 noncomputable section
@@ -1340,7 +1301,6 @@ end
 end Ten
 
 
-
 end
 
 -- Sizes.lean
@@ -1392,29 +1352,6 @@ theorem sizes {V : Type*} [Fintype V] [DecidableEq V]
     exact (Nat.floor_le (by linarith only [hT])).trans_lt (sub_lt_self _ zero_lt_one)
   have hmn : m ≤ Fintype.card V := Nat.cast_le.mp (hmt.le.trans hupper)
   exact ⟨hmn,hcap m hmn hmt,hmt,hupper⟩
-
-theorem large_D (n : ℕ) (hn : 2 ≤ n) (hL : 100000000 ≤ Real.log (n : ℝ)) :
-    2 ≤ ⌈(Real.log (n : ℝ))^4⌉₊ ∧ ⌈(Real.log (n : ℝ))^4⌉₊ ≤ n := by
-  let L := Real.log (n : ℝ)
-  change 100000000 ≤ L at hL
-  have hp : 0 < (n : ℝ) := Nat.cast_pos.mpr (by omega)
-  have hL0 : 0 ≤ L := by linarith only [hL]
-  have hL2 : (2 : ℝ) ≤ L := by linarith only [hL]
-  have hlower : (2 : ℝ) ≤ L^4 :=
-    le_trans (by norm_num) (pow_le_pow_left₀ (by norm_num) hL2 4)
-  have hstep : L ≤ Real.exp (L / 4) := calc
-    _ ≤ (L / 8 + 1)^2 := by
-      nlinarith only [hL0,mul_le_mul_of_nonneg_right (show 64 ≤ L by linarith only [hL]) hL0]
-    _ ≤ Real.exp (L / 8)^2 :=
-      pow_le_pow_left₀ (by positivity) (Real.add_one_le_exp _) _
-    _ = _ := by rw [sq, ← Real.exp_add]; congr 1; ring
-  constructor
-  · have hh := hlower.trans (Nat.le_ceil _)
-    exact_mod_cast hh
-  · rw [Nat.ceil_le]
-    refine (pow_le_pow_left₀ hL0 hstep 4).trans ?_
-    rw [← Real.exp_nat_mul, show (↑(4 : ℕ) : ℝ) * (L / 4) = L by norm_num; ring]
-    exact (Real.exp_log hp).le
 
 end Ten
 
@@ -1608,7 +1545,6 @@ theorem small_nums {n : ℕ} (hn : 2 ≤ n) (hL : 100000000 ≤ log (n:ℝ))
     exact small_total hn1 hL hf hF hFn (by linarith only [hkm',hmt,hT']) hq
 
 end Ten
-
 
 
 end

@@ -18,32 +18,6 @@ def endpoint (f : A → G) : ∀ j : ℕ, (Fin j → A) → G
   | 0, _ => 1
   | j+1, q => endpoint f j (fun i => q i.castSucc) * f (q (Fin.last j))
 
-theorem endpoint_extend (f : A → G) {j : ℕ} (q : Fin j → A) (a : A) :
-    endpoint f (j+1) (extend q a) = endpoint f j q * f a := by
-  rw [endpoint]
-  simp only [extend,Fin.snoc_castSucc,Fin.snoc_last]
-
-theorem cocycle_predictable (m : ℕ) (Y : A → E) (f : A → G) (b : G → E)
-    (ρ : G → E ≃ₗᵢ[ℝ] E) (hb : ∀ g a, b (g*f a) = b g + ρ g (Y a)) :
-    Twenty.Predictable Y (fun j q => b (endpoint f j q)) m := by
-  intro j _ q
-  refine ⟨ρ (endpoint f j q),fun a => ?_⟩
-  simp only [endpoint_extend,hb]
-
-theorem endpoint_ball {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Perm V)} {W : ℕ}
-    {f : A → Perm V} {w : A → ℝ} (hf : ∀ a, w a ≠ 0 → f a ∈ WordBall.ball S W)
-    (j : ℕ) (q : Fin j → A) (hq : trials w q ≠ 0) :
-    endpoint f j q ∈ WordBall.ball S (j*W) := by
-  induction j with
-  | zero => exact WordBall.one_mem _ _
-  | succ j ih =>
-    obtain ⟨⟨a,q⟩,rfl⟩ := (Fin.snocEquiv (fun _ : Fin (j+1) => A)).surjective q
-    change trials w (extend q a) ≠ 0 at hq
-    rw [weight_extend] at hq
-    change endpoint f (j+1) (extend q a) ∈ _
-    rw [endpoint_extend,Nat.succ_mul]
-    exact WordBall.mul_mem (ih q (left_ne_zero_of_mul hq)) (hf _ (right_ne_zero_of_mul hq))
-
 end Twenty
 
 end
@@ -306,42 +280,11 @@ structure Model (S : Finset (Perm V)) (E : Type*) [NormedAddCommGroup E]
 
 def value (j : ℕ) (q : Fin j → S) := endpoint (fun g : S => g.val) j q
 
-omit [Fintype V] [DecidableEq V] in
-lemma value_extend {j : ℕ} (q : Fin j → S) (a : S) :
-    value (j+1) (extend q a) = value j q * a.val := endpoint_extend _ _ _
-
-lemma in_ball (j : ℕ) (q : Fin j → S) : value j q ∈ ball S j := by
-  have ha (g : S) (_ : (1:ℝ) ≠ 0) : g.val ∈ ball S 1 := mem_ball.mpr ⟨[g.val],by simp⟩
-  simpa only [mul_one,value] using endpoint_ball (w := fun _ : S => 1)
-    (f := fun g : S => g.val) ha j q (by simp [trials])
-
 namespace Model
 variable (M : Model S E T)
 
 def eps := ‖∑ a : S, M.w a • M.b a.val‖
 def block (t : ℕ) (q : Fin t → S) := (√(t:ℝ))⁻¹ • M.b (value t q)
-
-omit [DecidableEq V] in
-lemma subadd (x y : Perm V) : ‖M.b (x*y)‖ ≤ ‖M.b x‖ + ‖M.b y‖ := by
-  rw [M.add]
-  exact (norm_add_le _ _).trans_eq (by rw [(M.ρ x).norm_map])
-
-lemma linear_bound (t : ℕ) (q : Fin t → S) :
-    ‖M.b (value t q)‖ ≤ t * (2*(Fintype.card V:ℝ)^2) :=
-  word_bound (fun g => ‖M.b g‖) (by positivity) (by rw [M.zero,norm_zero]) M.subadd
-    (fun g hg => M.bound ⟨g,hg⟩) (in_ball t q)
-
-lemma block_bound {t : ℕ} (ht : 0 < t) (q : Fin t → S) :
-    ‖M.block t q‖ ≤ 2*(Fintype.card V:ℝ)^2 * √(t:ℝ) := by
-  rw [block,norm_smul,Real.norm_eq_abs,abs_of_nonneg (by positivity),
-    inv_mul_le_iff₀ (by positivity)]
-  refine (M.linear_bound t q).trans_eq ?_
-  rw [mul_left_comm (√(t:ℝ)),← sq,sq_sqrt (by positivity),mul_comm]
-
-omit [DecidableEq V] in
-theorem predictable (m : ℕ) : Predictable (fun a : S => M.b a.val)
-    (fun j q => M.b (value j q)) m :=
-  cocycle_predictable m _ (fun a : S => a.val) _ M.ρ (fun g a => M.add g a.val)
 
 end Model
 end
@@ -358,63 +301,6 @@ open Finset
 noncomputable section
 
 def weight (t j : ℕ) : ℝ := (1 - j/(2*(t:ℝ))) / (2*(t:ℝ))
-
-lemma weight_lower {t : ℕ} (ht : 0 < t) {j : ℕ} (hj : j < t) :
-    1/(4*(t:ℝ)) ≤ weight t j := by
-  have hh : (j:ℝ) < (t:ℝ) := Nat.cast_lt.mpr hj
-  unfold weight
-  field_simp
-  linarith
-
-lemma weight_nn {t j : ℕ} (hj : j < t) : 0 ≤ weight t j :=
-  le_trans (by positivity) (weight_lower (by omega) hj)
-
-lemma weight_upper (t j : ℕ) : weight t j ≤ 1/(2*(t:ℝ)) :=
-  div_le_div_of_nonneg_right (sub_le_self _ (by positivity)) (by positivity)
-
-lemma weight_shift (t s j : ℕ) :
-    weight t (s+j) ≤ (1 - s/(2*(t:ℝ))) * weight t j := by
-  unfold weight
-  rw [← mul_div_assoc]
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  rw [Nat.cast_add,add_div]
-  linarith only [show 0 ≤ ((s:ℝ)/(2*t)) * (j/(2*(t:ℝ))) by positivity]
-
-theorem compare_weights {t s : ℕ} (ht : 0 < t) (hs : s ≤ t) (f : ℕ → ℝ)
-    (hf : ∀ j, 0 ≤ f j) :
-    (∑ j ∈ range t, weight t j * f j) ≤ (∑ j ∈ range s, f j) / (2*(t:ℝ)) +
-      (1 - s/(2*(t:ℝ))) * ∑ j ∈ range t, weight t j * f (s+j) := by
-  have hs' : (s:ℝ) ≤ t := Nat.cast_le.mpr hs
-  have hc : 0 ≤ 1 - s/(2*(t:ℝ)) := sub_nonneg.mpr ((div_le_iff₀
-    (by positivity : (0:ℝ) < 2*t)).mpr (by linarith only [hs',show (0:ℝ) ≤ t by positivity]))
-  have he := sum_range_add (fun j => weight t j * f j) s (t-s)
-  rw [Nat.add_sub_of_le hs] at he
-  rw [he]
-  apply add_le_add
-  · rw [sum_div]
-    refine sum_le_sum fun j _ => ?_
-    exact (mul_le_mul_of_nonneg_right (weight_upper t j) (hf j)).trans_eq (by ring)
-  · rw [mul_sum]
-    refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg (range_mono (Nat.sub_le t s))
-      (fun j hj _ => mul_nonneg hc (mul_nonneg (weight_nn (mem_range.mp hj)) (hf _))))
-    exact sum_le_sum fun j _ =>
-      (mul_le_mul_of_nonneg_right (weight_shift t s j) (hf _)).trans_eq (mul_assoc _ _ _)
-
-lemma mass_weight {t : ℕ} (ht : 0 < t) :
-    (∑ j ∈ range t, weight t j * 2) ≤ 1 := by
-  have hp : (0:ℝ) < t := by exact_mod_cast ht
-  calc
-    _ ≤ ∑ _j ∈ range t, 1/(2*(t:ℝ))*2 :=
-      sum_le_sum fun j _ => mul_le_mul_of_nonneg_right (weight_upper t j) (by norm_num)
-    _ = 1 := by rw [sum_const,card_range,nsmul_eq_mul]; field_simp
-
-theorem weight_average {t : ℕ} (ht : 0 < t) (f : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i) :
-    (∑ i ∈ range t, f i)/(t:ℝ) ≤ 4 * ∑ i ∈ range t, weight t i * f i := by
-  rw [sum_div,mul_sum]
-  refine sum_le_sum fun j hj => ?_
-  have h := mul_le_mul_of_nonneg_right (weight_lower ht (mem_range.mp hj)) (hf j)
-  refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left h (by norm_num : (0:ℝ) ≤ 4))
-  ring
 
 end
 end Walk
@@ -434,67 +320,6 @@ variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ
 
 def avg (j : ℕ) (f : Perm V → ℝ) := ∑ q : Fin j → S, trials M.w q * f (value j q)
 
-theorem avg_zero (f : Perm V → ℝ) : M.avg 0 f = f 1 := by
-  simp [avg,value,endpoint,trials]
-
-theorem avg_const (j : ℕ) (r : ℝ) : M.avg j (fun _ => r) = r := by
-  rw [avg,← sum_mul,trials_total _ M.total,one_mul]
-
-theorem avg_le (j : ℕ) {f g : Perm V → ℝ} (h : ∀ x, f x ≤ g x) :
-    M.avg j f ≤ M.avg j g :=
-  sum_le_sum fun q _ => mul_le_mul_of_nonneg_left (h _) (trials_nn _ M.nn q)
-
-theorem avg_nonneg (j : ℕ) {f : Perm V → ℝ} (h : ∀ x, 0 ≤ f x) : 0 ≤ M.avg j f :=
-  (M.avg_const j 0).symm.le.trans (M.avg_le _ h)
-
-theorem avg_add (j : ℕ) (f g : Perm V → ℝ) :
-    M.avg j (fun x => f x + g x) = M.avg j f + M.avg j g := by
-  simp only [avg,mul_add,sum_add_distrib]
-
-theorem avg_sub (j : ℕ) (f g : Perm V → ℝ) :
-    M.avg j (fun x => f x - g x) = M.avg j f - M.avg j g := by
-  simp only [avg,mul_sub,sum_sub_distrib]
-
-theorem avg_mul (j : ℕ) (r : ℝ) (f : Perm V → ℝ) :
-    M.avg j (fun x => r*f x) = r*M.avg j f := by
-  unfold avg
-  rw [mul_sum]
-  exact sum_congr rfl fun _ _ => mul_left_comm _ _ _
-
-theorem avg_sum {I : Type*} (j : ℕ) (s : Finset I) (f : I → Perm V → ℝ) :
-    M.avg j (fun x => ∑ i ∈ s, f i x) = ∑ i ∈ s, M.avg j (f i) := by
-  simp only [avg,mul_sum]
-  rw [sum_comm]
-
-theorem abs_avg (j : ℕ) (f : Perm V → ℝ) :
-    |M.avg j f| ≤ M.avg j (fun x => |f x|) := by
-  refine (abs_sum_le_sum_abs _ _).trans ?_
-  refine sum_le_sum fun q _ => ?_
-  rw [abs_mul,abs_of_nonneg (trials_nn _ M.nn _)]
-
-theorem avg_succ (j : ℕ) (f : Perm V → ℝ) :
-    M.avg (j+1) f = M.avg j (fun x => ∑ a : S, M.w a * f (x*a.val)) := by
-  unfold avg
-  rw [condition_last M.w (fun q => f (value (j+1) q))]
-  simp only [value_extend]
-
-theorem avg_split (i j : ℕ) (f : Perm V → ℝ) :
-    M.avg (i+j) f = M.avg i (fun x => M.avg j (fun y => f (x*y))) := by
-  induction j generalizing f with
-  | zero => simp only [add_zero,M.avg_zero,mul_one]
-  | succ j ih =>
-    rw [← add_assoc,M.avg_succ,ih]
-    simp only [M.avg_succ j,mul_assoc]
-
-theorem avg_sq (j : ℕ) (f : Perm V → ℝ) :
-    (M.avg j f)^2 ≤ M.avg j (fun x => (f x)^2) := by
-  let r := M.avg j f
-  have hh := M.avg_le j (f := fun x => (2*r) * f x - r^2)
-    (g := fun x => (f x)^2) (fun x => by nlinarith only [sq_nonneg (f x - r)])
-  rw [M.avg_sub,M.avg_mul,M.avg_const] at hh
-  unfold r at hh
-  linarith only [hh]
-
 end
 end Walk.Model
 
@@ -513,22 +338,6 @@ variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ
 
 def mean (j : ℕ) : E := ∑ q : Fin j → S, trials M.w q • M.b (value j q)
 
-lemma mean_succ (j : ℕ) :
-    M.mean (j+1) = M.mean j + ∑ q : Fin j → S, trials M.w q •
-      M.ρ (value j q) (∑ a : S, M.w a • M.b a.val) := by
-  let e := Fin.snocEquiv (fun _ : Fin (j+1) => ↥S)
-  unfold mean
-  rw [← Equiv.sum_comp e,Fintype.sum_prod_type_right,← sum_add_distrib]
-  refine sum_congr rfl fun q _ => ?_
-  rw [map_sum,smul_sum]
-  have he : trials M.w q • M.b (value j q) =
-      ∑ a : S, M.w a • (trials M.w q • M.b (value j q)) := by
-    rw [← sum_smul,M.total,one_smul]
-  rw [he,← sum_add_distrib]
-  refine sum_congr rfl fun a _ => ?_
-  change trials M.w (extend q a) • M.b (value (j+1) (extend q a)) = _
-  rw [weight_extend,value_extend,M.add,smul_add,map_smul,smul_comm (M.w a) (trials M.w q),← smul_smul,← smul_smul]
-
 lemma mean_bound_aux {A : Type*} [Fintype A] (w : A → ℝ) (f : A → E)
     (hw : ∀ a, 0 ≤ w a) {C : ℝ} (ht : ∑ a, w a = 1) (hf : ∀ a, ‖f a‖ ≤ C) :
     ‖∑ a, w a • f a‖ ≤ C := by
@@ -539,24 +348,6 @@ lemma mean_bound_aux {A : Type*} [Fintype A] (w : A → ℝ) (f : A → E)
       rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (hw _)]
       exact mul_le_mul_of_nonneg_left (hf a) (hw a)
     _ = C := by rw [← sum_mul,ht,one_mul]
-
-theorem mean_norm (j : ℕ) : ‖M.mean j‖ ≤ j * M.eps := by
-  induction j with
-  | zero => simp [mean,value,endpoint,M.zero]
-  | succ j ih =>
-    rw [M.mean_succ,Nat.cast_succ,add_mul,one_mul]
-    refine (norm_add_le _ _).trans (add_le_add ih ?_)
-    exact mean_bound_aux _ _ (trials_nn _ M.nn) (trials_total _ M.total)
-      (fun q => le_of_eq ((M.ρ (value j q)).norm_map _))
-
-lemma block_mean (t : ℕ) (ht : 0 < t) :
-    ‖∑ q : Fin t → S, trials M.w q • M.block t q‖ ≤ √(t:ℝ) * M.eps := by
-  have h : ∑ q : Fin t → S, trials M.w q • M.block t q = (√(t:ℝ))⁻¹ • M.mean t := by
-    rw [mean,smul_sum]
-    exact sum_congr rfl fun _ _ => smul_comm _ _ _
-  rw [h,norm_smul,Real.norm_eq_abs,abs_of_nonneg (by positivity),
-    inv_mul_le_iff₀ (by positivity),← mul_assoc,← sq,sq_sqrt (by positivity)]
-  exact M.mean_norm t
 
 lemma eps_nn : 0 ≤ M.eps := norm_nonneg _
 
@@ -597,50 +388,7 @@ def K (j : ℕ) (φ : E → ℝ) :=
 
 def variance (j : ℕ) (φ : E → ℝ) := M.avg j (fun g => φ (M.b g))
 
-lemma K_nonneg (j : ℕ) {φ : E → ℝ} (hφ : ∀ x, 0 ≤ φ x) : 0 ≤ M.K j φ :=
-  M.avg_nonneg _ fun _ => sum_nonneg fun a _ => mul_nonneg (M.nn a) (hφ _)
-
-lemma K_le (j : ℕ) {φ ψ : E → ℝ} (h : ∀ x, φ x ≤ ψ x) : M.K j φ ≤ M.K j ψ :=
-  M.avg_le _ fun _ => sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (h _) (M.nn a)
-
-theorem K_norm (j : ℕ) : M.K j (fun x => ‖x‖^2) = 2 := by
-  unfold K
-  simp only [LinearIsometryEquiv.norm_map,M.second,M.avg_const]
-
-theorem K_shift (s j : ℕ) (φ : E → ℝ) :
-    M.avg s (fun g => M.K j (fun x => φ (M.ρ g x))) = M.K (s+j) φ := by
-  unfold K
-  rw [M.avg_split]
-  simp only [M.mul]
-
 def sqTest (Q : E →ₗ[ℝ] F) (x : E) := ‖Q x‖^2
-
-lemma cross (Q : E →ₗ[ℝ] F) (g : Perm V) :
-    (∑ a : S, M.w a * sqTest Q (M.b (g*a.val))) - sqTest Q (M.b g) -
-      (∑ a : S, M.w a * sqTest Q (M.ρ g (M.b a.val))) =
-      2*⟪Q (M.b g), Q (M.ρ g (∑ a : S, M.w a • M.b a.val))⟫ := by
-  have he : sqTest Q (M.b g) = ∑ a : S, M.w a * sqTest Q (M.b g) := by
-    rw [← sum_mul,M.total,one_mul]
-  rw [he,← sum_sub_distrib,← sum_sub_distrib,map_sum,map_sum,inner_sum,mul_sum]
-  refine sum_congr rfl fun a _ => ?_
-  rw [M.add,sqTest,map_add,norm_add_sq_real,sqTest,sqTest,map_smul,map_smul,
-    real_inner_smul_right]
-  ring
-
-theorem discrepancy (Q : E →ₗ[ℝ] F) {c : ℝ} (hc : 0 ≤ c)
-    (hQ : ∀ x, ‖Q x‖ ≤ c * ‖x‖) (j : ℕ) :
-    |M.variance (j+1) (sqTest Q) - M.variance j (sqTest Q) - M.K j (sqTest Q)| ≤
-      2*c^2*M.eps * M.avg j (fun g => ‖M.b g‖) := by
-  unfold variance K
-  rw [M.avg_succ,← M.avg_sub,← M.avg_sub,← M.avg_mul]
-  refine (M.abs_avg _ _).trans (M.avg_le _ ?_)
-  intro g
-  rw [M.cross,abs_mul,abs_of_pos (by norm_num : (0:ℝ) < 2)]
-  let v := ∑ a : S, M.w a • M.b a.val
-  have h : ‖Q (M.ρ g v)‖ ≤ c*M.eps := (hQ _).trans_eq (by rw [(M.ρ g).norm_map]; rfl)
-  refine (mul_le_mul_of_nonneg_left (abs_real_inner_le_norm _ _) (by norm_num : (0:ℝ) ≤ 2)).trans ?_
-  have hh := mul_le_mul (hQ (M.b g)) h (norm_nonneg _) (mul_nonneg hc (norm_nonneg _))
-  exact (mul_le_mul_of_nonneg_left hh (by norm_num : (0:ℝ) ≤ 2)).trans_eq (by ring)
 
 end
 end Walk.Model
@@ -662,60 +410,6 @@ variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ
     {S : Finset (Perm V)} {T : ℕ} (M : Model S E T)
 
 def H (t : ℕ) (φ : E → ℝ) := ∑ j ∈ range t, weight t j * M.K j φ
-
-theorem H_nonneg {φ : E → ℝ} (hφ : ∀ x, 0 ≤ φ x) (t : ℕ) : 0 ≤ M.H t φ :=
-  sum_nonneg fun _ hj => mul_nonneg (weight_nn (mem_range.mp hj)) (M.K_nonneg _ hφ)
-
-theorem H_norm {t : ℕ} (ht : 0 < t) : M.H t (fun x => ‖x‖^2) ≤ 1 := by
-  unfold H
-  simp only [M.K_norm]
-  exact mass_weight ht
-
-theorem H_shift (s t : ℕ) (φ : E → ℝ) :
-    M.avg s (fun g => M.H t (fun x => φ (M.ρ g x))) =
-      ∑ j ∈ range t, weight t j * M.K (s+j) φ := by
-  unfold H
-  rw [M.avg_sum]
-  refine sum_congr rfl fun i _ => ?_
-  rw [M.avg_mul,M.K_shift]
-
-theorem H_compare {s t : ℕ} (ht : 0 < t) (hs : s ≤ t)
-    {φ : E → ℝ} (hφ : ∀ x, 0 ≤ φ x) :
-    M.H t φ ≤ (∑ i ∈ range s, M.K i φ) / (2*(t:ℝ)) +
-      (1 - s/(2*(t:ℝ))) * M.avg s (fun g => M.H t (fun x => φ (M.ρ g x))) := by
-  rw [M.H_shift]
-  exact compare_weights ht hs (fun i => M.K i φ) (fun i => M.K_nonneg i hφ)
-
-theorem H_upper {t : ℕ} (ht : 0 < t) {φ : E → ℝ} (hφ : ∀ x, 0 ≤ φ x) :
-    (∑ i ∈ range t, M.K i φ)/t ≤ 4*M.H t φ :=
-  weight_average ht (fun i => M.K i φ) (fun i => M.K_nonneg i hφ)
-
-theorem H_restrict {s t : ℕ} (hp : 0 < s) (hs : s ≤ t) {φ : E → ℝ}
-    (hφ : ∀ x, 0 ≤ φ x) (hu : ∀ x, φ x ≤ ‖x‖^2)
-    (hmax : ∀ g, M.H t (fun x => φ (M.ρ g x)) ≤ M.H t φ) :
-    M.H t φ ≤ (∑ i ∈ range s, M.K i φ)/s ∧
-    M.H t φ - M.avg s (fun g => M.H t (fun x => φ (M.ρ g x))) ≤ s/(t:ℝ) := by
-  let z := M.avg s (fun g => M.H t (fun x => φ (M.ρ g x)))
-  have ht : 0 < t := hp.trans_le hs
-  have hz : 0 ≤ z := M.avg_nonneg _ fun g => M.H_nonneg (fun x => hφ _) t
-  have hzm : z ≤ M.H t φ :=
-    (M.avg_le s (g := fun _ => M.H t φ) hmax).trans_eq (M.avg_const _ _)
-  have hc := M.H_compare ht hs hφ
-  have hc' : M.H t φ ≤ (∑ i ∈ range s, M.K i φ)/(2*(t:ℝ)) +
-      (1 - s/(2*(t:ℝ))) * z := hc
-  have ht' : (0:ℝ) < t := by exact_mod_cast ht
-  have hs' : (s:ℝ) ≤ t := by exact_mod_cast hs
-  have hv : (∑ i ∈ range s, M.K i φ) ≤ s * (2:ℝ) := by
-    have he := sum_le_sum (s := range s) fun i _ => (M.K_le i hu).trans_eq (M.K_norm i)
-    simpa only [sum_const,card_range,nsmul_eq_mul] using he
-  field_simp at hc'
-  constructor
-  · rw [le_div_iff₀ (by positivity)]
-    linarith only [hc',mul_le_mul_of_nonneg_left hzm
-      (show 0 ≤ 2*(t:ℝ)-s by linarith)]
-  · rw [le_div_iff₀ ht']
-    change (M.H t φ - z) * t ≤ _
-    linarith only [hc',hv,mul_nonneg (Nat.cast_nonneg s) hz]
 
 end
 end Walk.Model
@@ -741,22 +435,6 @@ def weights (t : ℕ) (u : Index S t) : ℝ :=
 
 def sample (t : ℕ) (u : Index S t) : E :=
   M.ρ (value u.1.val u.2.1) (M.b u.2.2.val)
-
-theorem weights_nn (t : ℕ) (u : Index S t) : 0 ≤ M.weights t u :=
-  mul_nonneg (mul_nonneg (weight_nn u.1.isLt) (trials_nn _ M.nn _)) (M.nn _)
-
-theorem represent (t : ℕ) (φ : E → ℝ) :
-    (∑ u, M.weights t u * φ (M.sample t u)) = M.H t φ := by
-  rw [Fintype.sum_sigma,H,← Fin.sum_univ_eq_sum_range]
-  refine sum_congr rfl fun i _ => ?_
-  rw [Fintype.sum_prod_type,K,avg,mul_sum]
-  refine sum_congr rfl fun q _ => ?_
-  rw [mul_sum,mul_sum]
-  exact sum_congr rfl fun a _ => by simp only [weights,sample,mul_assoc]
-
-theorem family_bound {t : ℕ} (ht : 0 < t) :
-    (∑ u, M.weights t u * ‖M.sample t u‖^2) ≤ 1 :=
-  (M.represent t (fun x => ‖x‖^2)).le.trans (M.H_norm ht)
 
 end
 end Walk.Model
@@ -1134,20 +812,6 @@ theorem attained (f : I → E) (w : I → ℝ) (hw : ∀ i, 0 ≤ w i)
     rw [H.rotated,H.projected]
     exact comparison e S V hin hout
 
-/-- The spectral gap estimate of Section 14 for an arbitrary finite collection
-of weighted vectors. No positive dimension or total mass is required. -/
-theorem spectral (f : I → E) (w : I → ℝ) (hw : ∀ i, 0 ≤ w i)
-    (hm : ∑ i, w i * ‖f i‖^2 ≤ 1) :
-    ∃ h : ℝ, 0 ≤ h ∧ h ≤ 1 ∧ (∀ x : E, ∑ i, w i * ⟪x,f i⟫^2 ≤ h * ‖x‖^2) ∧
-      (0 < h → ∃ U : Submodule ℝ E, 1 ≤ finrank ℝ U ∧ (finrank ℝ U:ℝ) ≤ 2/h ∧
-      (finrank ℝ U:ℝ)*h/2 ≤ ∑ i, w i * ‖U.starProjection (f i)‖^2 ∧
-      ∀ V : E ≃ₗᵢ[ℝ] E, (∑ i, w i * ‖U.starProjection (V (f i))‖^2) +
-        h^2/12 * ‖U.starProjection.comp V.toLinearIsometry.toContinuousLinearMap -
-          V.toLinearIsometry.toContinuousLinearMap.comp U.starProjection‖^2 ≤
-            ∑ i, w i * ‖U.starProjection (f i)‖^2) := by
-  obtain ⟨h,hl,hu,hx,he⟩ := attained f w hw hm
-  exact ⟨h,hl,hu,hx,fun hp => (he hp).2⟩
-
 end
 end Gap
 
@@ -1178,30 +842,6 @@ structure Profile (a : ℕ → ℝ) : Prop where
   bound : ∀ t, 0 < t → ∀ x : E, M.H t (fun y => ⟪x,y⟫^2) ≤ a t * ‖x‖^2
   peak : ∀ t, 0 < t → 0 < a t → ∃ U, M.Peak t (a t) U
 
-private lemma at_time (t : ℕ) :
-    ∃ h : ℝ, 0 < t → h ≤ 1 ∧ (∀ x : E, M.H t (fun y => ⟪x,y⟫^2) ≤ h * ‖x‖^2) ∧
-        (0 < h → ∃ U, M.Peak t h U) := by
-  by_cases ht : 0 < t
-  · obtain ⟨h,_,hu,hb,hp⟩ := Gap.attained (M.sample t) (M.weights t)
-      (M.weights_nn t) (M.family_bound ht)
-    refine ⟨h,fun _ => ⟨hu,?_,?_⟩⟩
-    · intro x
-      rw [← M.represent]
-      exact hb x
-    · intro hh
-      obtain ⟨U,hd,hr,hm,hg⟩ := (hp hh).2
-      refine ⟨U,hd,hr,?_,?_⟩
-      · rw [← M.represent]
-        exact hm
-      · intro V
-        rw [← M.represent,← M.represent]
-        exact hg V
-  · exact ⟨0,fun hp => (ht hp).elim⟩
-
-theorem has_profile : ∃ a, M.Profile a := by
-  choose a ha using M.at_time
-  exact ⟨a,fun t ht => (ha t ht).1,fun t ht => (ha t ht).2.1,fun t ht => (ha t ht).2.2⟩
-
 end Walk.Model
 
 end
@@ -1220,70 +860,6 @@ open Real
 noncomputable section
 
 def rounds (L : ℝ) := ⌈6*log L⌉₊
-
-theorem rounds_large {L : ℝ} (hL : 1 < L) :
-    L < (3/2:ℝ)^(rounds L) := by
-  have hp : 0 < L := zero_lt_one.trans hL
-  have hll : 0 < log L := log_pos hL
-  have he : (1:ℝ)/3 ≤ log (3/2) := by
-    have h := log_le_sub_one_of_pos (by norm_num : 0 < ((3:ℝ)/2)⁻¹)
-    rw [log_inv] at h
-    linarith only [h]
-  rw [← log_lt_log_iff hp (by positivity),log_pow]
-  have h := mul_le_mul (Nat.le_ceil (6*log L)) he (by norm_num) (Nat.cast_nonneg _)
-  unfold rounds
-  linarith only [h,hll]
-
-theorem rounds_budget {n D : ℕ} {R : ℝ} (hn : 2 ≤ n) (hl : 1 ≤ log (log n))
-    (hR : 10^20*log n*log (log n) ≤ R) (hD : D = n^1000000000000) :
-    (D^2000)^(rounds (log n)+1) ≤ ⌊exp R⌋₊ := by
-  have hn' : (1:ℝ) < n := by exact_mod_cast hn
-  have hl' := log_pos hn'
-  have hr : (↑(rounds (log n)+1 : ℕ):ℝ) ≤ 8 * log (log n) := by
-    unfold rounds
-    rw [Nat.cast_succ]
-    linarith only [hl,Nat.ceil_lt_add_one (by linarith only [hl] : 0 ≤ 6*log (log n))]
-  apply Nat.le_floor
-  rw [hD,Nat.cast_pow,Nat.cast_pow,Nat.cast_pow,← log_le_iff_le_exp (by positivity),
-    log_pow,log_pow,log_pow,Nat.cast_ofNat,Nat.cast_ofNat]
-  linarith only [hR,mul_le_mul_of_nonneg_right hr hl'.le,
-    mul_nonneg hl'.le (zero_le_one.trans hl)]
-
-theorem select_pair {L : ℝ} (hL : 1 < L) (a : ℕ → ℝ)
-    (ha : 1/L ≤ a 0) (hu : ∀ i, i ≤ rounds L → a i ≤ 1) :
-    ∃ i, i < rounds L ∧ 1/L ≤ a i ∧ a (i+1) ≤ 3/2 * a i := by
-  have hp : 0 < L := zero_lt_one.trans hL
-  by_contra! hf
-  have hg (i : ℕ) (hi : i ≤ rounds L) : (3/2:ℝ)^i / L ≤ a i := by
-    induction i with
-    | zero => simpa only [pow_zero] using ha
-    | succ i ih =>
-      have h := ih (by omega)
-      have h1 : 1/L ≤ a i := (div_le_div_of_nonneg_right
-        (one_le_pow₀ (by norm_num : (1:ℝ) ≤ 3/2)) hp.le).trans h
-      rw [pow_succ',mul_div_assoc]
-      exact (mul_le_mul_of_nonneg_left h (by norm_num)).trans (hf i hi h1).le
-  exact (rounds_large hL).not_ge ((div_le_one hp).mp ((hg _ le_rfl).trans (hu _ le_rfl)))
-
-theorem two_times {L : ℝ} {T D : ℕ} (hL : 1 < L) (hD : 1 ≤ D)
-    (hT : (D^2000)^(rounds L+1) ≤ T)
-    (h : ℕ → ℝ) (ha : 1/L ≤ h T) (hu : ∀ t, 0 < t → h t ≤ 1) :
-    ∃ t s : ℕ, D ≤ s ∧ D^2000*s ≤ t ∧ t ≤ T ∧ 1/L ≤ h t ∧ h s ≤ 3/2*h t := by
-  let r := D^2000
-  have hr : 1 ≤ r := one_le_pow₀ hD
-  let f := fun i : ℕ => T / r^i
-  have hl (i : ℕ) (hi : i ≤ rounds L) : D ≤ f i := by
-    unfold f
-    apply (Nat.le_div_iff_mul_le (pow_pos hr _)).mpr
-    have hh : D ≤ r := le_self_pow₀ hD (by decide : 2000 ≠ 0)
-    exact (Nat.mul_le_mul_right _ hh).trans ((pow_succ' r i).symm.le.trans
-      ((Nat.pow_le_pow_right hr (Nat.succ_le_succ hi)).trans hT))
-  obtain ⟨i,hi,hi',hj⟩ := select_pair hL (fun i => h (f i))
-    (by simpa only [f,pow_zero,Nat.div_one] using ha) (fun i h' => hu _ (hD.trans (hl i h')))
-  refine ⟨f i,f (i+1),hl _ hi,?_,Nat.div_le_self _ _,hi',hj⟩
-  change r * (T / r^(i+1)) ≤ T / r^i
-  rw [pow_succ,← Nat.div_div_eq_div_mul]
-  exact Nat.mul_div_le _ _
 
 end
 end Walk
@@ -1308,216 +884,14 @@ structure Schedule (n D T s t : ℕ) (h : ℝ) : Prop where
 
 namespace Schedule
 
-private lemma power_lower (n D a : ℕ) (hn : 0 < n) (ha : 2 ≤ a)
-    (h : D = n^a) : n^2 ≤ D := h.symm ▸ Nat.pow_le_pow_right hn ha
-
-private lemma shorten (D s t T a : ℕ) (hD : 0 < D) (ha : 10 ≤ a)
-    (h : D^a*s ≤ t) (ht : t ≤ T) : D^10*s ≤ T :=
-  (Nat.mul_le_mul_right _ (Nat.pow_le_pow_right hD ha)).trans (h.trans ht)
-
 variable {n D T s t : ℕ} {h : ℝ} (B : Schedule n D T s t h)
 include B
 
-lemma degree : 100000000 ≤ n := Five.n_of_log _ B.large
 lemma log_pos : 0 < log n := by linarith only [B.large]
-
-lemma growth : n^2 ≤ D := by
-  have hn : 0 < n := (by decide : 0 < 100000000).trans_le B.degree
-  exact power_lower n D 1000000000000 hn (by decide) B.size
-
-lemma n_le : n ≤ D :=
-  (Nat.le_mul_of_pos_right n (show 0 < n by have := B.degree; omega)).trans
-    ((sq n).symm.le.trans B.growth)
-
-lemma horizon : 10^12 ≤ D := by
-  have h := Nat.pow_le_pow_left B.degree 2
-  exact le_trans (by norm_num : 10^12 ≤ (100000000:ℕ)^2) (h.trans B.growth)
-
-lemma big : 100 ≤ D := (by decide : 100 ≤ 10^12).trans B.horizon
-lemma Dpos : 0 < D := (by decide : 0 < 100).trans_le B.big
-lemma spos : 0 < s := B.Dpos.trans_le B.lower
-
-lemma order_length : D^10*s ≤ T := by
-  exact shorten D s t T 2000 B.Dpos (by decide) B.spacing B.upper
-
-lemma earlier : s ≤ t := by
-  have hD : 1 ≤ D^2000 := one_le_pow₀ B.Dpos
-  exact (Nat.le_mul_of_pos_left s hD).trans B.spacing
-
-lemma s_le : s ≤ T := B.earlier.trans B.upper
-lemma Tbig : 2 ≤ T := ((by decide : 2 ≤ 100).trans B.big).trans (B.lower.trans B.s_le)
-
-lemma hpos : 0 < h := lt_of_lt_of_le (one_div_pos.mpr B.log_pos) B.top
-
-lemma hmul : 1 ≤ h*(n:ℝ) := by
-  have hh := (div_le_iff₀ B.log_pos).mp B.top
-  have hn : (0:ℝ) < n := Nat.cast_pos.mpr ((by decide : 0 < 100000000).trans_le B.degree)
-  exact hh.trans (mul_le_mul_of_nonneg_left ((log_le_sub_one_of_pos hn).trans
-    (sub_le_self _ zero_le_one)) B.hpos.le)
-
-lemma log_rank : 2/h ≤ 2*log n := by
-  rw [div_le_iff₀ B.hpos]
-  linarith only [(div_le_iff₀ B.log_pos).mp B.top]
-
-theorem loss : 12 ≤ (D:ℝ)*h^2 := by
-  have hn : (12:ℝ) ≤ n := by exact_mod_cast ((by decide : 12 ≤ 100000000).trans B.degree)
-  have hc : (n:ℝ)^3 ≤ D := by
-    rw [B.size,Nat.cast_pow]
-    exact pow_le_pow_right₀ (by linarith only [hn]) (by decide)
-  have hs := pow_le_pow_left₀ zero_le_one B.hmul 2
-  calc
-    _ ≤ 12 * (h*n)^2 := by linarith only [hs]
-    _ ≤ n * (h*n)^2 := mul_le_mul_of_nonneg_right hn (sq_nonneg _)
-    _ = (n:ℝ)^3 * h^2 := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right hc (sq_nonneg _)
-
-theorem ratio : (s:ℝ)/t ≤ h^2/12 * (1/(D:ℝ)^1999) := by
-  have hp : (0:ℝ) < D := by exact_mod_cast B.Dpos
-  have ht : (0:ℝ) < t := by exact_mod_cast B.spos.trans_le B.earlier
-  have hs : (D:ℝ)^2000*s ≤ t := by exact_mod_cast B.spacing
-  calc
-    _ ≤ 1/(D:ℝ)^2000 := by
-      rw [div_le_div_iff₀ ht (by positivity),one_mul,mul_comm]
-      exact hs
-    _ ≤ _ := by
-      rw [show (D:ℝ)^2000 = D^1999*(D:ℝ) by rw [pow_succ]]
-      field_simp
-      linarith only [B.loss]
 
 end Schedule
 end
 end Walk
-
-end
-
--- WalkDefect.lean
-section
-
-/-! # The shorter walk almost preserves the chosen subspace
-
-The triangular comparison gives both a lower bound on the projected
-step covariance and an upper bound on the expected squared defect.
--/
-namespace Walk.Model
-open Finset Five Twenty Real Equiv
-open scoped RealInnerProductSpace
-noncomputable section
-variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {S : Finset (Perm V)} {T : ℕ} (M : Model S E T)
-
-open Module
-variable [FiniteDimensional ℝ E] {n D s t : ℕ} {h : ℝ} {U : Submodule ℝ E}
-
-theorem peak_compare (P : M.Peak t h U) (hp : 0 < s) (hs : s ≤ t) :
-    (finrank ℝ U:ℝ)*h/2 ≤ (∑ i ∈ range s, M.K i (fun x => ‖U.starProjection x‖^2))/s ∧
-    h^2/12 * M.avg s (fun g => ‖Gap.defect U (M.ρ g)‖^2) ≤ (s:ℝ)/t := by
-  let φ := fun x => ‖U.starProjection x‖^2
-  have hu (x : E) : φ x ≤ ‖x‖^2 := pow_le_pow_left₀ (norm_nonneg _)
-    (U.norm_starProjection_apply_le x) _
-  have hm (g : Perm V) : M.H t (fun x => φ (M.ρ g x)) ≤ M.H t φ :=
-    (le_add_of_nonneg_right (by positivity : 0 ≤
-      h^2/12 * ‖Gap.defect U (M.ρ g)‖^2)).trans (P.gap (M.ρ g))
-  obtain ⟨hl,hr⟩ := M.H_restrict hp hs (fun _ => sq_nonneg _) hu hm
-  refine ⟨P.mass.trans hl,le_trans ?_ hr⟩
-  have hh := M.avg_le s (f := fun g => M.H t (fun x => φ (M.ρ g x)) +
-    h^2/12 * ‖Gap.defect U (M.ρ g)‖^2) (g := fun _ => M.H t φ)
-    (fun g => P.gap (M.ρ g))
-  rw [M.avg_add,M.avg_mul,M.avg_const,add_comm] at hh
-  exact le_sub_iff_add_le.mpr hh
-
-theorem defect_bound (B : Schedule n D T s t h) (P : M.Peak t h U) :
-    (∑ q : Fin s → S, trials M.w q * ‖Gap.defect U (M.ρ (value s q))‖^2) ≤
-      1/(D:ℝ)^1999 := by
-  have hh := ((M.peak_compare P B.spos B.earlier).2).trans B.ratio
-  exact le_of_mul_le_mul_left hh (by have := B.hpos; positivity)
-
-end
-end Walk.Model
-
-end
-
--- WalkVariance.lean
-section
-
-/-! # Summing the one-step errors for a fixed test -/
-namespace Walk.Model
-open Finset Five Twenty Real Equiv
-open scoped RealInnerProductSpace
-noncomputable section
-variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {S : Finset (Perm V)} {T : ℕ} (M : Model S E T)
-
-variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-
-lemma eps_bound (ht : 2 ≤ T) : 3*√(T:ℝ)*M.eps ≤ 1/4 := by
-  have ht' : (2:ℝ) ≤ T := by exact_mod_cast ht
-  have hp : 12 ≤ (T:ℝ)^19 :=
-    le_trans (by norm_num : (12:ℝ) ≤ 2^19) (pow_le_pow_left₀ (by norm_num) ht' 19)
-  have hs := M.small_eps le_rfl (by omega)
-  rw [← one_div] at hs
-  have hu : (1:ℝ)/(T:ℝ)^19 ≤ 1/12 := one_div_le_one_div_of_le (by norm_num) hp
-  linarith only [hu,hs]
-
-lemma expected_norm (j : ℕ)
-    (h : M.variance j (fun x => ‖x‖^2) ≤ (9/4)*j) :
-    M.avg j (fun g => ‖M.b g‖) ≤ (3/2)*√(j:ℝ) := by
-  apply le_of_sq_le_sq _ (by positivity)
-  rw [mul_pow,sq_sqrt (by positivity)]
-  exact (M.avg_sq _ _).trans (h.trans_eq (by ring))
-
-theorem length_bound (ht : 2 ≤ T) (j : ℕ) (hj : j ≤ T) :
-    M.variance j (fun x => ‖x‖^2) ≤ (9/4)*j := by
-  induction j with
-  | zero => simp [variance,M.avg_zero,M.zero]
-  | succ j ih =>
-    have hj' := le_trans (Nat.le_succ j) hj
-    have h := M.discrepancy (LinearMap.id : E →ₗ[ℝ] E) zero_le_one
-      (fun x => by simp) j
-    unfold sqTest at h
-    simp only [LinearMap.id_apply,M.K_norm,one_pow,mul_one] at h
-    have he := (M.expected_norm j (ih hj')).trans
-      (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (Nat.cast_le.mpr hj')) (by norm_num))
-    have hu := (le_abs_self _).trans (h.trans (mul_le_mul_of_nonneg_left he
-      (mul_nonneg (by norm_num) M.eps_nn)))
-    rw [Nat.cast_succ]
-    linarith only [hu,ih hj',M.eps_bound ht]
-
-theorem error_total (Q : E →ₗ[ℝ] F) {c : ℝ} (hc : 0 ≤ c)
-    (hQ : ∀ x, ‖Q x‖ ≤ c * ‖x‖) (ht : 2 ≤ T)
-    (t : ℕ) (ht' : t ≤ T) (j : ℕ) (hj : j ≤ t) :
-    |M.variance j (sqTest Q) - ∑ i ∈ range j, M.K i (sqTest Q)| ≤
-      j * (3 * √(t:ℝ) * M.eps * c^2) := by
-  induction j with
-  | zero => simp [variance,M.avg_zero,M.zero,sqTest]
-  | succ j ih =>
-    have hj' := le_trans (Nat.le_succ j) hj
-    have he := (M.expected_norm j (M.length_bound ht j (hj'.trans ht'))).trans
-      (mul_le_mul_of_nonneg_left (sqrt_le_sqrt (Nat.cast_le.mpr hj')) (by norm_num))
-    have hh := (M.discrepancy Q hc hQ j).trans (mul_le_mul_of_nonneg_left he
-      (mul_nonneg (by positivity) M.eps_nn))
-    rw [sum_range_succ,Nat.cast_succ,abs_le]
-    obtain ⟨u₁,u₂⟩ := abs_le.mp (ih hj')
-    obtain ⟨v₁,v₂⟩ := abs_le.mp hh
-    constructor <;> linarith only [u₁,u₂,v₁,v₂]
-
-theorem projection_error (Q : E →ₗ[ℝ] F) {c : ℝ} (hc : 0 ≤ c)
-    (hQ : ∀ x, ‖Q x‖ ≤ c * ‖x‖) (ht : 2 ≤ T)
-    {t : ℕ} (hp : 0 < t) (ht' : t ≤ T) :
-    |(∑ q : Fin t → S, trials M.w q * ‖Q (M.block t q)‖^2) -
-      (∑ i ∈ range t, M.K i (sqTest Q)) / t| ≤ 3 * √(t:ℝ) * M.eps * c^2 := by
-  have h : (∑ q : Fin t → S, trials M.w q * ‖Q (M.block t q)‖^2) =
-      M.variance t (sqTest Q) / t := by
-    unfold variance avg sqTest
-    rw [sum_div]
-    refine sum_congr rfl fun q _ => ?_
-    rw [block,map_smul,norm_smul,Real.norm_eq_abs,mul_pow,sq_abs,inv_pow,
-      sq_sqrt (by positivity),div_eq_mul_inv]
-    ring
-  rw [h,← sub_div,abs_div,abs_of_nonneg (show (0:ℝ) ≤ t by positivity),div_le_iff₀ (by positivity)]
-  exact (M.error_total Q hc hQ ht t ht' t le_rfl).trans_eq (mul_comm _ _)
-
-end
-end Walk.Model
 
 end
 
@@ -1536,72 +910,6 @@ def direction (x : E) : E →ₗ[ℝ] ℝ where
   toFun y := ⟪x,y⟫
   map_add' := inner_add_right x
   map_smul' r y := by simp [real_inner_smul_right]
-
-theorem directional_bound (ht : 2 ≤ T) {t : ℕ} (hp : 0 < t) (ht' : t ≤ T)
-    {h : ℝ} (hu : ∀ x : E, M.H t (fun y => ⟪x,y⟫^2) ≤ h * ‖x‖^2) (x : E) :
-    (∑ q : Fin t → S, trials M.w q * ⟪x,M.block t q⟫^2) ≤
-      (4*h + 3*√(t:ℝ)*M.eps) * ‖x‖^2 := by
-  have hQ (y : E) : ‖direction x y‖ ≤ ‖x‖ * ‖y‖ := by
-    rw [Real.norm_eq_abs]
-    exact abs_real_inner_le_norm _ _
-  have hd := M.projection_error _ (norm_nonneg x) hQ ht hp ht'
-  have he (y : E) : ‖direction x y‖^2 = ⟪x,y⟫^2 := by
-    rw [Real.norm_eq_abs,sq_abs]
-    rfl
-  unfold sqTest at hd
-  simp only [he] at hd
-  have ha := M.H_upper (φ := fun y => ⟪x,y⟫^2) hp (fun _ => sq_nonneg _)
-  linarith only [(le_abs_self _).trans hd,ha,hu x]
-
-theorem variance_lower (ht : 2 ≤ T) {t : ℕ} (hp : 0 < t) (ht' : t ≤ T) :
-    2 - 3*√(t:ℝ)*M.eps ≤ ∑ q : Fin t → S, trials M.w q * ‖M.block t q‖^2 := by
-  have hd := M.projection_error (LinearMap.id : E →ₗ[ℝ] E) zero_le_one
-    (fun x => by simp) ht hp ht'
-  have ht₀ : (0:ℝ) < t := by exact_mod_cast hp
-  have hi : (t:ℝ)*2 / t = 2 := by field_simp
-  unfold sqTest at hd
-  simp only [LinearMap.id_apply,M.K_norm,sum_const,card_range,nsmul_eq_mul,hi,
-    one_pow,mul_one] at hd
-  linarith only [(neg_le_abs _).trans hd]
-
-end
-end Walk.Model
-
-end
-
--- WalkProjected.lean
-section
-
-/-! # Projected variance and directional control for shorter blocks -/
-namespace Walk.Model
-open Finset Five Twenty Real Equiv
-open scoped RealInnerProductSpace
-noncomputable section
-variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {S : Finset (Perm V)} {T : ℕ} (M : Model S E T)
-
-open Module
-variable {n D s t : ℕ} {h : ℝ}
-
-theorem short_direction {a : ℕ → ℝ} [FiniteDimensional ℝ E]
-    (B : Schedule n D T s t h) (A : M.Profile a) (hs : a s ≤ 3/2*h) (x : E) :
-    (∑ q : Fin s → S, trials M.w q * ⟪x,M.block s q⟫^2) ≤
-      (6*h + 3*√(s:ℝ)*M.eps) * ‖x‖^2 := by
-  refine (M.directional_bound B.Tbig B.spos B.s_le (A.bound s B.spos) x).trans ?_
-  exact mul_le_mul_of_nonneg_right (by linarith only [hs]) (sq_nonneg _)
-
-theorem projected_block [FiniteDimensional ℝ E] {U : Submodule ℝ E}
-    (B : Schedule n D T s t h) (P : M.Peak t h U) :
-    (finrank ℝ U:ℝ)*h/2 - 3*√(s:ℝ)*M.eps ≤
-      ∑ q : Fin s → S, trials M.w q * ‖U.starProjection (M.block s q)‖^2 := by
-  have hQ (x : E) : ‖U.starProjection.toLinearMap x‖ ≤ 1 * ‖x‖ := by
-    rw [one_mul]
-    exact U.norm_starProjection_apply_le x
-  have hu := M.projection_error _ zero_le_one hQ B.Tbig B.spos B.s_le
-  unfold sqTest at hu
-  simp only [ContinuousLinearMap.coe_coe,one_pow,mul_one] at hu
-  have hl := (M.peak_compare P B.spos B.earlier).1
-  linarith only [hl,(neg_le_abs _).trans hu]
 
 end
 end Walk.Model
@@ -1645,66 +953,6 @@ theorem factorial_budget (hn : 2 ≤ n) (ht : n^10 ≤ T) (hr : r ≤ n^3) :
   rw [neg_div,exp_neg,← mul_assoc,← div_eq_mul_inv,div_lt_one (exp_pos _)]
   exact hpow.trans_lt he
 
-theorem time_large {R : ℝ} (hn : 100000000 ≤ log n)
-    (hr : 10^20 * log n * log (log n) ≤ R) :
-    n^10 ≤ ⌊exp R⌋₊ := by
-  have hl : 0 < log n := by linarith
-  have ht : 1 ≤ log (log n) := by
-    rw [le_log_iff_exp_le hl]
-    linarith only [hn,Real.exp_one_lt_d9]
-  have hn' : (0:ℝ) < n := Nat.cast_pos.mpr ((by decide : 0 < 100000000).trans_le (Five.n_of_log _ hn))
-  apply Nat.le_floor
-  rw [Nat.cast_pow,← log_le_iff_le_exp (by positivity),log_pow,Nat.cast_ofNat]
-  linarith only [hr,hl,mul_le_mul_of_nonneg_left ht hl.le]
-
 end Walk
-
-end
-
--- WalkChoice.lean
-section
-
-/-! # Either the full block is diffuse or there is a shorter block
-
-The parameter n controls the number of generators and the order
-cutoff. The argument choosing the two times is independent of the
-degree of the group action.
--/
-namespace Walk.Model
-open Finset Five Twenty Real Equiv
-open scoped RealInnerProductSpace
-noncomputable section
-variable {V E : Type*} [Fintype V] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {S : Finset (Perm V)} {T : ℕ} (M : Model S E T)
-
-variable [FiniteDimensional ℝ E]
-
-theorem dichotomy {n : ℕ} {R : ℝ} (hL : 100000000 ≤ log n)
-    (hR : 10^20 * log n * log (log n) ≤ R) (hT : T = ⌊exp R⌋₊) :
-    (∀ x : E, M.H T (fun y => ⟪x,y⟫^2) ≤ 1/log n * ‖x‖^2) ∨
-    ∃ (D s t : ℕ) (h : ℝ) (U : Submodule ℝ E),
-      Schedule n D T s t h ∧ M.Peak t h U ∧
-      ∀ x : E, (∑ q : Fin s → S, trials M.w q * ⟪x,M.block s q⟫^2) ≤
-        (6*h + 3*√(s:ℝ)*M.eps)*‖x‖^2 := by
-  have hn : 2 ≤ n := (by decide : 2 ≤ 100000000).trans (n_of_log _ hL)
-  have hl : 1 < log n := by linarith only [hL]
-  have ht : 0 < T := lt_of_lt_of_le (pow_pos (by omega : 0 < n) 10)
-    ((time_large hL hR).trans_eq hT.symm)
-  obtain ⟨a,A⟩ := M.has_profile
-  by_cases h : a T ≤ 1/log n
-  · exact Or.inl fun x => (A.bound T ht x).trans (mul_le_mul_of_nonneg_right h (sq_nonneg _))
-  let D := n^1000000000000
-  have hd : 1 ≤ D := one_le_pow₀ (by omega : 1 ≤ n)
-  have hll : 1 ≤ log (log n) := by
-    rw [le_log_iff_exp_le (by linarith only [hl])]
-    linarith only [hL,Real.exp_one_lt_d9]
-  have hb := (rounds_budget (D := D) hn hll hR rfl).trans_eq hT.symm
-  obtain ⟨t,s,h₁,h₂,h₃,h₄,h₅⟩ := two_times hl hd hb a (le_of_not_ge h) A.upper
-  have B : Schedule n D T s t (a t) := ⟨hL,rfl,h₁,h₂,h₃,h₄⟩
-  obtain ⟨U,P⟩ := A.peak t (B.spos.trans_le B.earlier) B.hpos
-  exact Or.inr ⟨D,s,t,a t,U,B,P,M.short_direction B A h₅⟩
-
-end
-end Walk.Model
 
 end

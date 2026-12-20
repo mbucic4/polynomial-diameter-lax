@@ -277,11 +277,6 @@ lemma radius_cost {A B C : ℝ} (h : Frame S) (hw : 1 ≤ W) (hr : 1 ≤ R)
   rw [log_mul hp.ne' (exp_pos _).ne',log_mul hq.ne' (exp_pos _).ne',log_exp,log_exp]
   linarith only [hl,mul_le_mul_of_nonneg_right hc h.pos.le]
 
-lemma radius_mono {A B : ℝ} (h : Frame S) (hab : A ≤ B) :
-    radius (Fintype.card V) W A ≤ radius (Fintype.card V) W B := by
-  exact Nat.floor_mono (mul_le_mul_of_nonneg_left (exp_le_exp.mpr
-    (mul_le_mul_of_nonneg_right hab h.pos.le)) (Nat.cast_nonneg _))
-
 def score (S : Finset (Perm V)) (W k : ℕ) := log (exponent S W) + log k
 
 /-- The original accurate law stays at U. Later states only change W and k. -/

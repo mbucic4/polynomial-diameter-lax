@@ -9,79 +9,6 @@ import Lax998107Proofs.DiameterBatch029
 
 namespace Lax998107Proofs
 
--- HexRadius.lean
-section
-
-/-! # Cost of the shorter schedule and its final ball -/
-namespace Hexagon
-open Real
-noncomputable section
-variable {n R : ℕ} {A B C : ℝ}
-
-theorem schedule_cost (hL : 100000000 ≤ log n) (hB : 10^17 ≤ B) :
-    ((n^1000000000000)^2000)^(stages (log n)+1) ≤ ⌊budget n B⌋₊ := by
-  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr
-    ((by decide : 0 < 100000000).trans_le (Five.n_of_log _ hL))
-  have hl : 0 < log n := by linarith only [hL]
-  have hg := gain_large hL
-  have hs : ((stages (log n)+1:ℕ):ℝ) ≤ 6*gain n := by
-    rw [Nat.cast_succ]
-    change (⌈4*gain n⌉₊:ℝ) + 1 ≤ _
-    linarith only [hg,Nat.ceil_lt_add_one (by linarith only [hg] : 0 ≤ 4*gain n)]
-  apply Nat.le_floor
-  rw [Nat.cast_pow,Nat.cast_pow,Nat.cast_pow,budget,← log_le_iff_le_exp (by positivity),
-    log_pow,log_pow,log_pow,Nat.cast_ofNat,Nat.cast_ofNat]
-  have hp : 0 ≤ gain n := zero_le_one.trans hg
-  linarith only [mul_le_mul_of_nonneg_right hs hl.le,
-    mul_le_mul_of_nonneg_right hB (mul_nonneg hl.le hp),mul_nonneg hl.le hp]
-
-theorem at_cost (hL : 100000000 ≤ log n) (hR : R ≤ ⌊budget n B⌋₊)
-    (hc : B ≤ C) : R ≤ ⌊budget n C⌋₊ := by
-  apply hR.trans
-  apply Nat.floor_mono
-  exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right
-    (mul_le_mul_of_nonneg_right hc (by linarith only [hL]))
-    (zero_le_one.trans (gain_large hL)))
-
-theorem cost_mul {Q : ℕ} (hR : R ≤ ⌊budget n B⌋₊) (hQ : Q ≤ ⌊budget n A⌋₊) :
-    R*Q ≤ ⌊budget n (B+A)⌋₊ := by
-  apply Nat.le_floor
-  rw [Nat.cast_mul,budget,add_mul,add_mul,Real.exp_add]
-  exact mul_le_mul ((Nat.cast_le.mpr hR).trans (Nat.floor_le (exp_pos _).le))
-    ((Nat.cast_le.mpr hQ).trans (Nat.floor_le (exp_pos _).le))
-    (Nat.cast_nonneg _) (exp_pos _).le
-
-theorem cost_power (hR : R ≤ ⌊budget n B⌋₊) (k : ℕ) :
-    R^k ≤ ⌊budget n (k*B)⌋₊ := by
-  apply Nat.le_floor
-  rw [Nat.cast_pow,budget,mul_assoc,mul_assoc,Real.exp_nat_mul,← mul_assoc B]
-  exact pow_le_pow_left₀ (Nat.cast_nonneg _)
-    ((Nat.cast_le.mpr hR).trans (Nat.floor_le (exp_pos _).le)) _
-
-theorem cost_reach (hR : R ≤ ⌊budget n B⌋₊) (A : ℝ) :
-    reach n R A ≤ ⌊budget n (B+A)⌋₊ := by
-  apply Nat.floor_mono
-  rw [budget,budget,add_mul,add_mul,Real.exp_add]
-  exact mul_le_mul_of_nonneg_right
-    ((Nat.cast_le.mpr hR).trans (Nat.floor_le (exp_pos _).le)) (exp_pos _).le
-
-theorem log_time {T : ℕ} {H : ℝ} (hL : 100000000 ≤ log n)
-    (hB : (⌈2000*H⌉₊:ℝ) ≤ B) (hT : T = ⌊budget n B⌋₊) :
-    2000*H*log n ≤ log T := by
-  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr
-    ((by decide : 0 < 100000000).trans_le (Five.n_of_log _ hL))
-  have ht := (power_cost hL hB).trans_eq hT.symm
-  have hc : (n:ℝ)^⌈2000*H⌉₊ ≤ T := by exact_mod_cast ht
-  have he := log_le_log (pow_pos hn _) hc
-  rw [log_pow] at he
-  exact (mul_le_mul_of_nonneg_right (Nat.le_ceil _) (by linarith only [hL] : 0 ≤ log n)).trans he
-
-end
-end Hexagon
-
-
-end
-
 -- HexRotationPower.lean
 section
 
@@ -128,74 +55,6 @@ theorem short_power (U : Rot E) :
   have hc := Rotation.pack_centers (range (N+1)) f (fun i _ => hb i) hs
   rw [card_range] at hc
   exact (Nat.not_succ_le_self N) (hc.trans (Nat.pow_le_pow_right (by decide) hd))
-
-/-- Formulation in terms of the usual operator norm, valid also in dimension zero. -/
-theorem operator_power (U : E ≃ₗᵢ[ℝ] E) :
-    ∃ m : ℕ, 1 ≤ m ∧ m ≤ 41 ^ finrank ℝ E ∧
-      ‖(U^m).toLinearIsometry.toContinuousLinearMap - ContinuousLinearMap.id ℝ E‖ < 1/20 := by
-  obtain ⟨m,hm,hu,h⟩ := short_power U
-  exact ⟨m,hm,hu,h⟩
-
-end HexRotation
-
-end
-
--- HexRotationWords.lean
-section
-
-/-! # Condition (41) implies (40) in the prescribed dimension
-
-The same implication holds with any error bound. Only the rotation
-of a repeated word is used, so no hypothesis on the translation law
-or on the distribution of the letters is needed. -/
-namespace HexRotation
-open Real Module RotationWord
-variable {J E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {M δ : ℝ}
-
-lemma power_budget {d : ℕ} (hM : 0 < M) (hd : (d : ℝ)*log 41 ≤ log M) :
-    ((41^d : ℕ) : ℝ) ≤ M := by
-  rw [Nat.cast_pow, Nat.cast_ofNat]
-  apply (log_le_log_iff (by positivity) hM).mp
-  rw [log_pow]
-  exact hd
-
-theorem forty_of_forty_one (U : List J → Rot E) (β : List J → E)
-    (hrep : ∀ (w : List J) (m : ℕ), U (repeatWord w m) = U w ^ m)
-    (hM : 0 < M) (hd : (finrank ℝ E : ℝ)*log 41 ≤ log M)
-    (h41 : ∀ w : List J, (w.length : ℝ) ≤ M^30000 → gap (U w) 1 ≤ 1/10 →
-      gap (U w) 1 + ‖β w‖ ≤ δ)
-    (w : List J) (hw : (w.length : ℝ) ≤ M^100) :
-    ∃ m : ℕ, 1 ≤ m ∧ (m : ℝ) ≤ M ∧
-      gap (U (repeatWord w m)) 1 + ‖β (repeatWord w m)‖ ≤ δ := by
-  obtain ⟨m,hm,hk,hg⟩ := short_power (U w)
-  have hu : (m : ℝ) ≤ M := (Nat.cast_le.mpr hk).trans (power_budget hM hd)
-  have hv : 1 ≤ M := (show (1 : ℝ) ≤ m by exact_mod_cast hm).trans hu
-  have hl : ((repeatWord w m).length : ℝ) ≤ M^101 := by
-    rw [repeat_length,Nat.cast_mul,pow_succ M 100]
-    exact mul_le_mul hw hu (Nat.cast_nonneg _) (pow_nonneg hM.le _)
-  refine ⟨m,hm,hu,h41 _ (hl.trans (pow_le_pow_right₀ hv (by decide : 101 ≤ 30000))) ?_⟩
-  rw [hrep]
-  exact hg.le.trans (by norm_num)
-
-/-- The version for the affine action of a symmetric alphabet.
-The scale condition may use any dimension upper bound D. -/
-theorem action_forty (A : Action J E) {D A₀ : ℝ}
-    (hM : 0 < M) (hD : (finrank ℝ E : ℝ) ≤ D) (hA : 40 ≤ A₀) (hd : A₀*D ≤ log M)
-    (h41 : ∀ w : List J, (w.length : ℝ) ≤ M^30000 → gap (A.rot w) 1 ≤ 1/10 →
-      gap (A.rot w) 1 + ‖A.shift w‖ ≤ δ)
-    (w : List J) (hw : (w.length : ℝ) ≤ M^100) :
-    ∃ m : ℕ, 1 ≤ m ∧ (m : ℝ) ≤ M ∧
-      gap (A.rot (repeatWord w m)) 1 + ‖A.shift (repeatWord w m)‖ ≤ δ := by
-  have hc : log 41 ≤ A₀ := calc
-    log 41 ≤ 41 - 1 := log_le_sub_one_of_pos (by norm_num)
-    _ ≤ 40 := by norm_num
-    _ ≤ A₀ := hA
-  have hl : (finrank ℝ E : ℝ)*log 41 ≤ log M := calc
-    _ = log 41 * finrank ℝ E := mul_comm _ _
-    _ ≤ A₀ * D := mul_le_mul hc hD (Nat.cast_nonneg _) (by linarith only [hA])
-    _ ≤ log M := hd
-  exact forty_of_forty_one A.rot A.shift (repeat_eval A.letter) hM hl h41 w hw
 
 end HexRotation
 
@@ -255,26 +114,6 @@ theorem diameter_reduction (hS : Subgroup.closure (S : Set (Perm V)) = ⊤) :
   rw [← symm_graph S,← GroupGrowth.diameter_eq_cayley_diam (Diameter.symmetric S) hg,
     GroupGrowth.diameter_le_iff (Diameter.symmetric S) hg]
   exact fun x => GroupGrowth.mem_words.mpr (WordBall.mem_ball.mp (hc x))
-
-/-- Uniform reduction for any given real upper bound. -/
-theorem reduce_graph_bound {S : Set (Perm V)} {B : ℝ} (hS : Subgroup.closure S = ⊤)
-    (hA : ∀ A : Set (alternatingGroup V), Subgroup.closure A = ⊤ →
-      ((mulCayley A).diam : ℝ) ≤ B) :
-    (mulCayley S).Connected ∧ ((mulCayley S).diam : ℝ) ≤ 3*B+1 := by
-  classical
-  have hg : Subgroup.closure (↑S.toFinset : Set (Perm V)) = ⊤ := by rwa [Set.coe_toFinset]
-  have hd := diameter_reduction hg
-  have hb := hA _ (evenSet_closure hg)
-  rw [Set.coe_toFinset] at hd
-  refine ⟨connected _ hS,(Nat.cast_le (α := ℝ) |>.mpr hd).trans ?_⟩
-  push_cast
-  linarith only [hb]
-
-theorem reduce_graph {S : Set (Perm V)} {B : ℝ} (hS : Subgroup.closure S = ⊤)
-    (hA : ∀ A : Set (alternatingGroup V), Subgroup.closure A = ⊤ →
-      (mulCayley A).Connected ∧ ((mulCayley A).diam : ℝ) ≤ B) :
-    (mulCayley S).Connected ∧ ((mulCayley S).diam : ℝ) ≤ 3*B+1 :=
-  reduce_graph_bound hS (fun A h => (hA A h).2)
 
 end HexSym
 
@@ -338,14 +177,8 @@ lemma distance (T S : Rows I →ₗ[ℝ] Rows J) : mass (unitVec I) (T-S) =
   rw [mass_eq]
   rfl
 
-lemma symm_cross {A : I → I → ℝ} (h : ∀ i j, A i j = A j i) (u : Rows I) (j : I) :
-    asMap A u j = ∑ i, A j i*u i := by
-  rw [as_apply]
-  exact sum_congr rfl fun i _ => by rw [mul_comm,h i j]
-
 end
 end Hexagon.Factor
-
 
 
 end
@@ -408,7 +241,6 @@ theorem approximation (e : OrthonormalBasis I ℝ E) (A : Data T) (M : E →ₗ[
 
 end
 end Hexagon.Factor
-
 
 
 end
@@ -490,7 +322,6 @@ end
 end Hexagon.Factor
 
 
-
 end
 
 -- HexLast.lean
@@ -523,49 +354,6 @@ theorem of_gain_exp (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h9 : Sixteen.Nine S)
   exact Covers.mono
     (proposition_three hs h9 hn (12*(19^j*W)) (show 0 < 12*(19^j*W) by positivity) a ha hne hsize)
     (radius W hL hd hd' hj)
-
-/-- The input is the cardinality alternative in the text. Its numerical
-iteration works throughout `0 < δ ≤ 1/2`. -/
-theorem of_gain (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h9 : Sixteen.Nine S)
-    (hn : 10^16 ≤ Fintype.card V) (hw : 1 ≤ W) (hc : 0 < c)
-    (hd : 0 < δ) (hd' : δ ≤ 1/2)
-    (hT : (Fintype.card V:ℝ)^δ ≤ exponent S W) (hg : Gain S W δ c) :
-    Covers S ⌊(W:ℝ)*exp (cost c*log (Fintype.card V)*log (1/δ))⌋₊ :=
-  of_gain_exp hs h9 hn hw hc hd hd' hT (hg.toExp (by omega))
-
-/-- The exact scale `T* = exp (L / log L)` used to end the second range. -/
-theorem at_threshold (h : Ready S) (hw : 1 ≤ W) (hc : 0 < c)
-    (hT : exp (log (Fintype.card V) / log (log (Fintype.card V))) ≤ exponent S W)
-    (hg : GainExp S W (1/log (log (Fintype.card V))) c) :
-    Covers S ⌊(W:ℝ)*exp (cost c*log (Fintype.card V)*log (log (log (Fintype.card V))))⌋₊ := by
-  let n := Fintype.card V
-  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) h.degree)
-  have hL : 100000000 ≤ log n := h.large
-  have ha : 2 ≤ log (log n) := by
-    apply (le_log_iff_exp_le (by linarith only [hL])).mpr
-    rw [show (2:ℝ) = (2:ℕ)*1 by norm_num,exp_nat_mul]
-    exact (pow_le_pow_left₀ (exp_pos _).le exp_one_lt_three.le _).trans
-      (by linarith only [hL])
-  have ht : (n:ℝ)^(1/log (log n)) ≤ exponent S W := by
-    rw [rpow_def_of_pos hn,mul_one_div]
-    exact hT
-  have hd := one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 2) ha
-  have hu := of_gain_exp h.symm h.nine h.degree hw hc
-    (by positivity : 0 < (1:ℝ)/log (log n)) hd ht hg
-  rwa [one_div_one_div] at hu
-
-/-- Compatibility with the radius used in the overall diameter estimate. -/
-theorem reach_of_gain (h : Ready S) (hw : 1 ≤ W) (hc : 0 < c)
-    (hT : exp (log (Fintype.card V) / log (log (Fintype.card V))) ≤ exponent S W)
-    (hg : GainExp S W (1/log (log (Fintype.card V))) c) :
-    Covers S (reach (Fintype.card V) W (cost c)) := by
-  have hL := h.large
-  have hl : 1 < log (Fintype.card V) := by linarith only [hL]
-  refine (at_threshold h hw hc hT hg).mono (Nat.floor_mono ?_)
-  apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-  apply exp_le_exp.mpr
-  apply mul_le_mul_of_nonneg_left _ (mul_nonneg (cost_pos hc).le (zero_lt_one.trans hl).le)
-  exact log_le_log (log_pos hl) (le_add_of_nonneg_left (by norm_num))
 
 end Hexagon.Last
 
@@ -602,62 +390,6 @@ noncomputable def coefficient (c₀ : ℝ) : ℝ := min (c₀/100000000) (1/4000
 theorem coefficient_pos (hc : 0 < c₀) : 0 < coefficient c₀ := by
   unfold coefficient
   positivity
-
-theorem gain_of_counts (h : Ready S) (hd : 1/log (log (Fintype.card V)) ≤ δ)
-    (hcnt : Counts S W δ c₀) : GainExp S W δ (coefficient c₀) := by
-  intro R hw ht
-  by_cases hs : Small S (12*R)
-  · exact Or.inl hs
-  right
-  let n := Fintype.card V
-  let T := exponent S R
-  let x := log T/log n
-  have hn : 9 ≤ n := le_trans (by decide) h.degree
-  have hp : 0 < (n:ℝ) := Nat.cast_pos.mpr (by omega)
-  have hL : 100000000 ≤ log n := h.large
-  have hl : 0 < log n := by linarith only [hL]
-  have hT : exp (log n/log (log n)) ≤ T := by
-    apply le_trans _ ht
-    rw [rpow_def_of_pos hp,exp_le_exp,← mul_one_div]
-    exact mul_le_mul_of_nonneg_left hd hl.le
-  have htp := (exp_pos _).trans_le hT
-  have hlog := (threshold hL hT).1
-  have hx : 0 < x := div_pos (by linarith only [hlog]) hl
-  have hco (r : ℝ) (hr : coefficient c₀ ≤ r) :
-      T*(1+coefficient c₀*x) ≤ T*(1+r*x) :=
-    mul_le_mul_of_nonneg_left (add_le_add_right (mul_le_mul_of_nonneg_right hr hx.le) _) htp.le
-  by_cases hf : ((ball S R).card:ℝ)^(1+c₀*(x/100000000)) ≤ (ball S (9*R)).card
-  · refine (hco _ (min_le_left _ _)).trans ?_
-    apply le_trans _ (Sixteen.exp_mono S h.large (show 9*R ≤ 19*R by omega))
-    have hb : (0:ℝ) < (ball S R).card :=
-      Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨1,one_mem S R⟩)
-    have hg := log_le_log (rpow_pos_of_pos hb _) hf
-    rw [log_rpow hb] at hg
-    rw [show c₀/100000000*x = c₀*(x/100000000) by ring]
-    conv_lhs => rw [mul_comm,show T = exponent S R from rfl,exponent,← mul_div_assoc]
-    exact div_le_div_of_nonneg_right hg hl.le
-  · obtain ⟨M,b,hb,hm,hg⟩ := hcnt R hw ht hs (lt_of_not_ge hf)
-    refine (hco _ (min_le_right _ _)).trans ?_
-    rw [one_div,inv_mul_eq_div]
-    exact centralizer_gain (by omega : 0 < n) hL hT (Sixteen.exp_upper S R hn)
-      (show x*log n = log T from div_mul_cancel₀ _ hl.ne') rfl hb hm hg
-
-/-- The `δ`-dependent estimate for all scales used in Proposition 5. -/
-theorem of_counts (h : Ready S) (hw : 1 ≤ W) (hc : 0 < c₀)
-    (hd : 1/log (log (Fintype.card V)) ≤ δ) (hd' : δ ≤ 1/2)
-    (hT : (Fintype.card V:ℝ)^δ ≤ exponent S W) (hcnt : Counts S W δ c₀) :
-    Covers S ⌊(W:ℝ)*exp (cost (coefficient c₀)*log (Fintype.card V)*log (1/δ))⌋₊ := by
-  have h₁ : 1 < log (Fintype.card V) := by linarith only [h.large]
-  have hp := (one_div_pos.mpr (log_pos h₁)).trans_le hd
-  exact of_gain_exp h.symm h.nine h.degree hw (coefficient_pos hc) hp hd' hT
-    (gain_of_counts h hd hcnt)
-
-/-- Last-range input for Proposition 6. -/
-theorem reach_of_counts (h : Ready S) (hw : 1 ≤ W) (hc : 0 < c₀)
-    (hT : exp (log (Fintype.card V) / log (log (Fintype.card V))) ≤ exponent S W)
-    (hcnt : Counts S W (1/log (log (Fintype.card V))) c₀) :
-    Covers S (reach (Fintype.card V) W (cost (coefficient c₀))) :=
-  reach_of_gain h hw (coefficient_pos hc) hT (gain_of_counts h le_rfl hcnt)
 
 end Hexagon.Last
 
@@ -705,18 +437,6 @@ theorem Input.atom (D : Input ξ ν t θ w U c P A) :
   obtain ⟨i,h,hs,hfour,hprice⟩ := D.choose D.moments
   exact recover_atom (le_trans (by decide) D.degree) D.large D.separated
     (lt_of_lt_of_le (by norm_num) D.lower) (P i h) A _ D.length hs hfour hprice
-
-theorem largest_atom :
-    ∃ B : ℝ, 1 ≤ B ∧
-      ∀ {V I : Type} [Fintype V] [DecidableEq V] [Fintype I]
-        {ξ ν : Prob V} {t θ : ℝ} {m : ℕ} {w : I → ℝ}
-        {U : I → Finset V} {c : I → V → Test V → V → ℝ}
-        {P : I → Perm V → Fin m → V} {A : Predictor V m},
-        Input ξ ν t θ w U c P A →
-          ∃ g, exp (-B*(log (Fintype.card V))^2) ≤ ν.w g := by
-  refine ⟨10^66,by norm_num,?_⟩
-  intro V I _ _ _ ξ ν t θ m w U c P A D
-  exact D.atom
 
 end Hexagon.Observe
 
@@ -1412,34 +1132,6 @@ def EscapeInput (C : ℝ) (E d n₀ : ℕ) : Prop :=
 
 noncomputable def exponent (C : ℝ) (E d : ℕ) : ℕ :=
   E+100+(4+2*d)*⌈C+1⌉₊
-
-theorem proposition_seven {C : ℝ} {E d n₀ : ℕ}
-    (hc : 0 < C) (pick : EscapeInput C E d n₀) :
-    LargeOrder C (exponent C E d) n₀ := by
-  intro X _ _ S n h₀ h R hr g hg ho
-  have hn : 9 ≤ n := le_trans (by decide : 9 ≤ 10^16) h.degree
-  have hn' : 0 < n := by omega
-  have hl : 1 ≤ log n := le_trans (by norm_num : (1:ℝ) ≤ 100000000) h.large
-  have ha : R*n^(E+100) ≤ R*n^(exponent C E d) :=
-    Nat.mul_le_mul_left R (Nat.pow_le_pow_right hn' (by unfold exponent; omega))
-  by_cases hu : orderOf g ≤ n^(E+100)
-  · obtain ⟨m,hm,hm',hm''⟩ := small_support_power g 2 (by change 9 ≤ Fintype.card X at hn; omega) ho
-    exact Or.inl ⟨g^m,ball_mono ((Nat.mul_le_mul_left R (hm.trans hu)).trans ha)
-      (word_power hg m),hm',by omega⟩
-  by_cases hv : Small S (R*n^E)
-  · obtain ⟨a,ha',ha₀,hc⟩ := hv
-    exact Or.inl ⟨a,ball_mono ((Nat.mul_le_mul_left R
-      (Nat.pow_le_pow_right hn' (by omega : E ≤ E+100))).trans ha) ha',ha₀,hc⟩
-  obtain ⟨Q,hq,hq',hp⟩ := pick S h₀ h R hr g hg (lt_of_not_ge hu) hv
-  have hm : g^Q ∈ ball S (R*n^E) :=
-    ball_mono (Nat.mul_le_mul_left _ hq') (word_power hg Q)
-  have hk : 1 ≤ ⌈C*log n⌉₊ := Nat.ceil_pos.mpr (mul_pos hc (zero_lt_one.trans_le hl))
-  have hu' : n^100 < orderOf (g^Q) := order_after_power hq hq' (lt_of_not_ge hu)
-  have hw : 1 ≤ R*n^E := Nat.mul_pos hr (pow_pos hn' _)
-  refine Or.inr ((routes h.symm h.nine hn hw hk hm hu' hp).mono ?_)
-  change R*n^E*n^100*(4+2*d)^⌈C*log n⌉₊ ≤ R*n^(exponent C E d)
-  rw [exponent,pow_add,pow_add,← Nat.mul_assoc,← Nat.mul_assoc]
-  exact Nat.mul_le_mul_left _ (polynomial hl hc d)
 
 end HexOrder
 

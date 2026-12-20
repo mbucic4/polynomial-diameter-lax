@@ -52,7 +52,6 @@ theorem count_supersets (hi : i ≤ m) (A : Layer V i) :
 end SupersetMap
 
 
-
 end
 
 -- Contraction.lean
@@ -169,7 +168,6 @@ theorem bound (w : Ω → Equiv.Perm α) (b : Ω → ℝ) (hb : ∀ j, 0 ≤ b j
 end Mixture
 
 
-
 end
 
 -- Complement.lean
@@ -274,7 +272,6 @@ end
 end Complement
 
 
-
 end
 
 -- SupersetMap.lean
@@ -330,7 +327,6 @@ theorem avg_apply (hi : i ≤ m) (b : ℝ) (x : Rows (Entry V m s)) (e : Entry V
   · exact fun P _ => ⟨P.val,mem_powersetCard.mpr ⟨subset_univ _, P.property⟩,rfl⟩
   · intro S hS
     rw [field, dif_pos (mem_powersetCard.mp hS).2]
-
 
 
 theorem unscaled (hi : i ≤ m) (x : Rows (Entry V m s)) (e : Entry V i s) :
@@ -562,7 +558,6 @@ end
 end MatrixTransfer
 
 
-
 end
 
 -- ConditionalMixing.lean
@@ -714,82 +709,9 @@ variable {V : Type*} [DecidableEq V] {b m : ℕ}
 def leaving (E : Finset (V × V)) (v : V) := E.filter fun e => e.1 = v
 def entering (E : Finset (V × V)) (v : V) := E.filter fun e => e.2 = v
 
-omit [DecidableEq V] in
-private lemma union_bound {W : Type*} [DecidableEq W]
-    (A : Finset V) (f : V → Finset W) (h : ∀ x, (f x).card ≤ b) :
-    (A.biUnion f).card ≤ A.card * b := by
-  calc
-    _ ≤ ∑ x ∈ A, (f x).card := card_biUnion_le
-    _ ≤ ∑ _x ∈ A, b := sum_le_sum fun i _ => h i
-    _ = _ := by simp
-
-/-- Choose tails and heads by successively avoiding the occupied vertices. -/
-theorem choose_endpoints (E : Finset (V × V))
-    (loopless : ∀ e ∈ E, e.1 ≠ e.2)
-    (hout : ∀ x, (leaving E x).card ≤ b)
-    (hin : ∀ x, (entering E x).card ≤ b)
-    (large : 4 * m * b < E.card) :
-    ∃ A B : Finset V, A.card = m ∧ B.card = m ∧
-      (∀ x ∈ A, x ∉ B) ∧ (∀ y ∈ B, ∃ x ∈ A, (x, y) ∈ E) := by
-  induction m with
-  | zero => exact ⟨∅, ∅, by simp⟩
-  | succ m ih =>
-    have smaller : 4 * m * b < E.card :=
-      lt_of_le_of_lt (Nat.mul_le_mul_right b (Nat.mul_le_mul_left 4 (Nat.le_succ m))) large
-    obtain ⟨A, B, ha, hb, hab, hedge⟩ := ih smaller
-    let R := A ∪ B
-    let bad := R.biUnion (leaving E) ∪ R.biUnion (entering E)
-    have hr : R.card ≤ m + m := by
-      simpa only [ha, hb] using card_union_le A B
-    have hbad : bad.card < E.card := by
-      calc
-        _ ≤ (R.biUnion (leaving E)).card + (R.biUnion (entering E)).card :=
-          card_union_le _ _
-        _ ≤ R.card * b + R.card * b := Nat.add_le_add
-          (union_bound R _ hout) (union_bound R _ hin)
-        _ = (R.card + R.card) * b := (Nat.add_mul _ _ _).symm
-        _ ≤ 4 * (m + 1) * b := Nat.mul_le_mul_right b (by omega)
-        _ < E.card := large
-    obtain ⟨⟨u,v⟩, huv, hfree⟩ := exists_mem_notMem_of_card_lt_card hbad
-    have hu : u ∉ R := fun h => hfree (mem_union.mpr (.inl
-      (mem_biUnion.mpr ⟨u, h, mem_filter.mpr ⟨huv, rfl⟩⟩)))
-    have hv : v ∉ R := fun h => hfree (mem_union.mpr (.inr
-      (mem_biUnion.mpr ⟨v, h, mem_filter.mpr ⟨huv, rfl⟩⟩)))
-    have hne : u ≠ v := loopless _ huv
-    simp only [R, mem_union, not_or] at hu hv
-    refine ⟨insert u A, insert v B, ?_, ?_, ?_, ?_⟩
-    · rw [card_insert_of_notMem hu.1, ha]
-    · rw [card_insert_of_notMem hv.2, hb]
-    · intro z hz
-      rcases mem_insert.mp hz with rfl | hz
-      · simp [hne, hu.2]
-      · exact fun h => (mem_insert.mp h).elim (fun e => hv.1 (e ▸ hz)) (hab _ hz)
-    · intro z hz
-      rcases mem_insert.mp hz with rfl | hz
-      · exact ⟨u, mem_insert_self _ _, huv⟩
-      · obtain ⟨x,hx,hxz⟩ := hedge z hz
-        exact ⟨x, mem_insert_of_mem hx, hxz⟩
-
 /-- All external out-neighbours, including the chosen heads. -/
 def outside (E : Finset (V × V)) (A : Finset V) :=
   ((A.biUnion (leaving E)).image Prod.snd) \ A
-
-theorem outside_size (E : Finset (V × V))
-    (loopless : ∀ e ∈ E, e.1 ≠ e.2)
-    (hout : ∀ x, (leaving E x).card ≤ b)
-    (hin : ∀ x, (entering E x).card ≤ b)
-    (large : 4 * m * b < E.card) :
-    ∃ A : Finset V, A.card = m ∧ m ≤ (outside E A).card ∧ (outside E A).card ≤ m * b := by
-  obtain ⟨A,B,ha,hb,hab,hedge⟩ := choose_endpoints E loopless hout hin large
-  refine ⟨A, ha, ?_, ?_⟩
-  · rw [← hb]
-    apply card_le_card
-    intro y hy
-    obtain ⟨x,hx,hxy⟩ := hedge _ hy
-    refine mem_sdiff.mpr ⟨mem_image.mpr ⟨(x,y), ?_, rfl⟩, fun h => hab _ h hy⟩
-    exact mem_biUnion.mpr ⟨x, hx, mem_filter.mpr ⟨hxy, rfl⟩⟩
-  · rw [← ha]
-    exact (card_le_card sdiff_subset).trans (card_image_le.trans (union_bound A _ hout))
 
 end CentralizerGraph
 
@@ -828,147 +750,13 @@ def cols (A : Family k d) (i j : Fin k) (a c : Fin d) :=
 def energy (A : Family k d) :=
   ∑ i, ∑ j, ∑ a, ∑ c, (rows A i j a c - cols A i j a c)^2
 
-private lemma pairSwap {I J X Y : Type} [Fintype I] [Fintype J] [Fintype X] [Fintype Y]
-    (f : I → J → X → Y → ℝ) :
-    (∑ i, ∑ j, ∑ x, ∑ y, f i j x y) = ∑ x, ∑ y, ∑ i, ∑ j, f i j x y := by
-  have shift {U V W : Type} [Fintype U] [Fintype V] [Fintype W] (g : U → V → W → ℝ) :
-      (∑ u, ∑ v, ∑ w, g u v w) = ∑ v, ∑ w, ∑ u, g u v w := by
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro v _
-    rw [sum_comm]
-  calc
-    _ = ∑ i, ∑ x, ∑ y, ∑ j, f i j x y := by
-      apply sum_congr rfl
-      intro i _
-      rw [shift]
-    _ = _ := by rw [shift]
-
-private lemma exchange {I X : Type} [Fintype I] [Fintype X]
-    (f : I → I → X → X → X → X → ℝ) :
-    (∑ i, ∑ j, ∑ a, ∑ c, ∑ b, ∑ e, f i j a c b e) =
-    ∑ a, ∑ c, ∑ b, ∑ e, ∑ i, ∑ j, f i j a c b e := by
-  rw [pairSwap]
-  apply sum_congr rfl
-  intro a _
-  apply sum_congr rfl
-  intro c _
-  rw [pairSwap]
-
 private def P (A : Family k d) (a c b e : Fin d) :=
   ∑ i, A i a b * A i e c
 
 
-private lemma crossEq (A : Family k d) :
-    (∑ i, ∑ j, ∑ a, ∑ c, rows A i j a c * cols A i j a c) =
-    ∑ a, ∑ c, ∑ b, ∑ e, P A a c b e * P A c a b e := by
-  simp only [rows, cols, P, sum_mul_sum]
-  rw [exchange]
-  repeat' (apply sum_congr rfl; intro x _)
-  ring
-
-private lemma pSq {A : Family k d} (h : Orthonormal A) :
-    (∑ a, ∑ c, ∑ b, ∑ e, P A a c b e ^ 2) = (k : ℝ) := by
-  have eq : (∑ a, ∑ c, ∑ b, ∑ e, P A a c b e ^ 2) =
-      ∑ i, ∑ j, (∑ a, ∑ b, A i a b * A j a b)^2 := by
-    simp only [P, sq, sum_mul, mul_sum]
-    rw [← exchange]
-    apply sum_congr rfl
-    intro i _
-    apply sum_congr rfl
-    intro j _
-    apply sum_congr rfl
-    intro a _
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro b _
-    rw [sum_comm]
-    apply sum_congr rfl
-    intro e _
-    apply sum_congr rfl
-    intro c _
-    ring
-  rw [eq]
-  simp [h _ _]
-
-private lemma crossBound {A : Family k d} (h : Orthonormal A) :
-    2 * (∑ i, ∑ j, ∑ a, ∑ c, rows A i j a c * cols A i j a c) ≤ 2 * (k : ℝ) := by
-  rw [crossEq]
-  have hx : (∑ a, ∑ c, ∑ b, ∑ e, P A c a b e ^ 2) = (k : ℝ) := by
-    rw [sum_comm, pSq h]
-  have hnon : 0 ≤ ∑ a, ∑ c, ∑ b, ∑ e, (P A a c b e - P A c a b e)^2 :=
-    sum_nonneg fun _ _ => sum_nonneg fun _ _ => sum_nonneg fun _ _ =>
-      sum_nonneg fun _ _ => sq_nonneg _
-  simp only [sub_sq, mul_assoc, sum_add_distrib, sum_sub_distrib, ← mul_sum] at hnon
-  rw [pSq h, hx] at hnon
-  linarith
-
 private def gram (A : Family k d) (b e : Fin d) :=
   ∑ i, ∑ a, A i a b * A i a e
 
-private lemma gramEq (A : Family k d) :
-    (∑ i, ∑ j, ∑ a, ∑ c, rows A i j a c ^ 2) =
-    ∑ b, ∑ e, gram A b e ^ 2 := by
-  simp only [rows, gram, sq, sum_mul_sum]
-  rw [exchange, pairSwap]
-  apply sum_congr rfl
-  intro b _
-  apply sum_congr rfl
-  intro e _
-  rw [pairSwap]
-  repeat' (apply sum_congr rfl; intro x _)
-  ring
-
-private lemma rowLower {A : Family k d} (h : Orthonormal A) :
-    (k : ℝ)^2 ≤ (d : ℝ) * (∑ i, ∑ j, ∑ a, ∑ c, rows A i j a c ^ 2) := by
-  rw [gramEq]
-  have ht : (∑ b, gram A b b) = (k : ℝ) := by
-    unfold gram
-    rw [sum_comm]
-    have hd (i : Fin k) : (∑ b, ∑ a, A i a b * A i a b) = 1 := by
-      rw [sum_comm]
-      simpa using h i i
-    simp [hd]
-  have cs := sum_mul_sq_le_sq_mul_sq (univ : Finset (Fin d))
-    (fun _ => (1 : ℝ)) (fun b => gram A b b)
-  simp only [one_mul, one_pow, sum_const, card_univ, Fintype.card_fin,
-    nsmul_eq_mul, mul_one, ht] at cs
-  apply cs.trans
-  apply mul_le_mul_of_nonneg_left _ (by positivity)
-  apply sum_le_sum
-  intro b _
-  exact single_le_sum (f := fun e => gram A b e ^ 2) (fun _ _ => sq_nonneg _) (mem_univ b)
-
-
-private lemma colLower {A : Family k d} (h : Orthonormal A) :
-    (k : ℝ)^2 ≤ (d : ℝ) * (∑ i, ∑ j, ∑ a, ∑ c, cols A i j a c ^ 2) := by
-  let B : Family k d := fun i a b => A i b a
-  have hb : Orthonormal B := by
-    intro i j
-    rw [sum_comm]
-    exact h i j
-  have hswap (i j : Fin k) (a c : Fin d) : cols A i j a c = rows B j i a c := rfl
-  simp only [hswap]
-  rw [sum_comm]
-  exact rowLower hb
-
-/-- d times the sum of squared Frobenius norms of the commutators
-of Aᵢ with Aⱼᵀ is at least 2k(k-d). -/
-theorem commutator_lower {A : Family k d} (h : Orthonormal A) :
-    2 * (k : ℝ) * ((k : ℝ) - (d : ℝ)) ≤ (d : ℝ) * energy A := by
-  have hx := mul_le_mul_of_nonneg_left (crossBound h) (Nat.cast_nonneg (α := ℝ) d)
-  unfold energy
-  simp only [sub_sq, mul_assoc, sum_add_distrib, sum_sub_distrib, ← mul_sum]
-  linarith only [hx, rowLower h, colLower h]
-
-/-- In particular d+1 such matrices have total squared commutator norm
-at least 2, which rules out the greedy construction in the paper. -/
-theorem no_extra_matrix {A : Family (d+1) d} (h : Orthonormal A) (hsmall : energy A < 2) :
-    False := by
-  have lower := commutator_lower h
-  simp only [Nat.cast_add, Nat.cast_one] at lower
-  have upper := mul_le_mul_of_nonneg_left hsmall.le (Nat.cast_nonneg (α := ℝ) d)
-  linarith only [lower, upper]
 
 end RotationBound
 
@@ -1227,29 +1015,6 @@ theorem row (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A → �
       u Q l b * u Q l c / (∑ k, u Q l k) else 0)]
   simp
 
-omit [Fintype V] in
-theorem symmetric (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A → ℝ)
-    (Q : Layer V m) (z t : Tuple V s) :
-    field s a u (Q,z,t) = field s a u (Q,t,z) := by
-  simp only [field_apply]
-  apply sum_congr rfl
-  intro l _
-  rw [sum_comm]
-  apply sum_congr rfl
-  intro c _
-  apply sum_congr rfl
-  intro b _
-  by_cases h : onTuple s (a b) z = onTuple s (a c) t
-  · rw [if_pos h, if_pos h.symm, mul_comm (u Q l b)]
-  · rw [if_neg h, if_neg (Ne.symm h)]
-
-theorem column (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A → ℝ)
-    (hu : ∀ Q l b, 0 ≤ u Q l b) (h1 : ∀ Q, ∑ l, ∑ b, u Q l b = 1)
-    (Q : Layer V m) (z : Tuple V s) :
-    ∑ t, field s a u (Q,t,z) = 1 := by
-  rw [← row s a u hu h1 Q z]
-  exact sum_congr rfl fun t _ => symmetric s a u Q t z
-
 /-- Total mass of the terms b = c in the pair expansion, for uniform
 weights split by a deterministic class label. This need not bound a
 diagonal *matrix entry*, since unequal permutations can agree on z. -/
@@ -1281,7 +1046,6 @@ theorem diagonal_mass_le (v : L → A → ℝ)
   exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (card_le_univ _)) (Nat.cast_nonneg _)
 
 end ClassField
-
 
 
 end
@@ -1428,7 +1192,6 @@ noncomputable def cells (i m s : ℕ) (hi : i ≤ m) (hm : m ≤ Fintype.card V)
 end ClassWalk
 
 
-
 end
 
 -- ClassMatrix.lean
@@ -1527,7 +1290,6 @@ theorem matrix_eq (x : Tuple V i) (z t : Tuple V s) :
 
 end
 end ClassMatrix
-
 
 
 end

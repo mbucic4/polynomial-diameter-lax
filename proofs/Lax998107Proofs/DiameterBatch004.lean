@@ -20,7 +20,7 @@ The uniform average is unchanged by this extension. The support condition
 on a harmonic row lets us evaluate its form entirely on the complement.
 -/
 namespace InvariantEntries
-open Finset LowDegree MatrixTransfer Complement
+open Finset LowDegree MatrixTransfer _root_.Lax998107Proofs.Complement
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {m i s : ℕ}
 
@@ -112,7 +112,6 @@ theorem form_eq (Z : Rows (Entry V i s)) (x : Tuple V i) (v : (Fin s → V) → 
 end InvariantEntries
 
 
-
 end
 
 -- QuotientExpansion.lean
@@ -124,7 +123,7 @@ section
 The expansion is on the complement of the prefix. It uses ordinary
 permutations, with no assumption about uniformity on conjugacy classes.
 -/
-open Finset LowDegree MatrixTransfer ConditionalMixing Complement BoundaryDecay
+open Finset LowDegree MatrixTransfer ConditionalMixing _root_.Lax998107Proofs.Complement BoundaryDecay
 namespace QuotientExpansion
 noncomputable section
 variable {V Ω : Type*} [Fintype V] [DecidableEq V] [Fintype Ω] {i m s : ℕ}
@@ -161,47 +160,6 @@ def toQuotients {a : ℝ} {M : Rows (Entry V m s)}
 
 end
 end QuotientExpansion
-
-end
-
--- ContractionChecks.lean
-section
-
-/-! Start here for the combined theorem. The input Q contains an ordinary
-mixture of permutations on the complement, with no orbit averaging assumed. -/
-open Finset LowDegree LayerNorm PrefixMixing MatrixTransfer ConditionalMixing
-open BallMixing
-namespace ContractionChecks
-noncomputable section
-variable {V A L Ω : Type*} [Fintype V] [DecidableEq V] [Fintype A] [Fintype L]
-    [Fintype Ω] {i m s D : ℕ}
-
-/-- Equation (M) for the walk choosing h and then an independent b from the ball. -/
-theorem mean_test [DecidableEq L] (hi : i ≤ m) (hm : m ≤ Fintype.card V) (hs : 2*s ≤ D)
-    (hn : D ≤ Fintype.card V) (σ : Equiv.Perm V → ℝ) (hσ : ∀ g, 0 ≤ σ g)
-    (hone : ∑ g, σ g = 1) (hinv : ∀ g, σ g⁻¹ = σ g) {ξ : ℝ} (hξ : 0 ≤ ξ)
-    (hmix : ∀ u : Rows (Tuple V D), (∑ x, u x) = 0 →
-      ‖walk σ (onTuple D) u‖ ≤ ξ * ‖u‖)
-    (a : A → Equiv.Perm V) (ν : A → ℝ) (hν : ∀ b, 0 ≤ ν b) (ht : ∑ b, ν b = 1)
-    (label : Layer V m → A → L)
-    (ha : ∀ Q b d, label Q b = label Q d → ∀ v ∈ Q.val, a b v = a d v)
-    (c p δ α r : ℝ) (hc : 0 ≤ c) (hc1 : (∑ _x : Tuple V i, c) = 1)
-    (hδ : 0 < δ) (hr : 0 ≤ r) (hrate : α + (4/5 : ℝ)^s + δ ≤ r^2)
-    (hnum : (max ξ (beta m i (D-2*s)))^2 * (Fintype.card V : ℝ)^s ≤ p * δ^2)
-    (Q : QuotientExpansion.Data Ω (relabel i (uniformWeight _)
-         (ClassField.field s a (weights label ν))) α)
-    (hsize : 100*s ≤ Fintype.card V - i)
-    (q : ℕ) {f : Tuple V i → (Fin s → V) → ℝ} (hf : Walk.GoodTest (harmonic prefixRow) f)
-    (hf1 : ∀ x z, |f x z| ≤ 1)
-    (μ : Tuple V i → (Fin s → V) → ℝ) (hμ : ∀ x z, 0 ≤ μ x z) (hprob : (∑ x, ∑ z, μ x z) = 1) :
-    (∑ x, ∑ z, μ x z * |((ClassWalk.walk i s a σ ν hσ hone hν ht).step^[q] f) x z|) ≤
-      (∑ x, |(∑ z, μ x z) - c|) / 2 + (q : ℝ) * p + r^q * Real.sqrt ((Fintype.card V : ℝ)^s) := by
-  exact BallMixing.mean_test hi hm hs hn σ hσ hone hinv hξ hmix a ν hν ht label ha
-    c p δ α r hc hc1 hδ hr hrate hnum (QuotientExpansion.toQuotients Q) hsize q hf hf1 μ hμ hprob
-
-end
-end ContractionChecks
-
 
 end
 
@@ -300,7 +258,7 @@ equality of the two output suffixes.
 -/
 
 namespace RestrictedQuotient
-open Finset LowDegree Complement BoundaryDecay
+open Finset LowDegree _root_.Lax998107Proofs.Complement BoundaryDecay
 
 variable {V : Type*} [Fintype V] [DecidableEq V] {i s : ℕ}
 
@@ -395,7 +353,6 @@ theorem fixed_count (x : Tuple V i) (h a b : Equiv.Perm V)
   rw [hf, card_sdiff_of_subset hsub, ← hc, Nat.sub_add_cancel (card_le_card hsub), he]
 
 end RestrictedQuotient
-
 
 
 end
@@ -514,7 +471,7 @@ section
 
 /-! Expand the uniformly relabelled class field using all choices of
 (h,Q,l,b,c). The zero-weight cases do not require a conditional law. -/
-open Finset LowDegree Complement MatrixTransfer PairWeights
+open Finset LowDegree _root_.Lax998107Proofs.Complement MatrixTransfer PairWeights
 namespace PairKernel
 noncomputable section
 variable {V A L : Type*} [Fintype V] [DecidableEq V] [Fintype A]
@@ -586,7 +543,7 @@ section
 /-! Match the positive-weight pairs to permutations on the complement.
 Equal indices contribute a scalar times the identity. -/
 
-open Finset LowDegree Complement MatrixTransfer PairWeights InvariantEntries
+open Finset LowDegree _root_.Lax998107Proofs.Complement MatrixTransfer PairWeights InvariantEntries
 namespace PairKernel
 noncomputable section
 variable {V A L : Type*} [Fintype V] [DecidableEq V] [Fintype A] [DecidableEq A]
@@ -702,7 +659,6 @@ theorem agreements_lt (hs : ∀ g ∈ S, g⁻¹ ∈ S) (h : NoSmall S W)
 
 end
 end WordBall
-
 
 
 end
@@ -971,7 +927,7 @@ Every summation index consists of a permutation h, an m-set Q, the
 ordered image of Q and two elements of the actual ball. Zero weights
 pad out impossible choices. No quotient data are assumed.
 -/
-open Finset LowDegree BoundaryDecay Complement MatrixTransfer
+open Finset LowDegree BoundaryDecay _root_.Lax998107Proofs.Complement MatrixTransfer
 namespace WordBall
 noncomputable section
 variable {V : Type*} [Fintype V] [DecidableEq V]
@@ -1142,47 +1098,6 @@ theorem power_bound (hn : 1 < Fintype.card V) :
   (diagonal_le S W Q).trans
     (BallBounds.identity_bound _ _ _ hn (card_pos.mpr ⟨1,one_mem S W⟩))
 
-theorem quotient_iff (b c : ↥(ball S W)) (z t : Tuple V s) :
-    onTuple s (c.val⁻¹ * b.val) z = t ↔ onTuple s b.val z = onTuple s c.val t := by
-  rw [← (onTuple s c.val).injective.eq_iff, ← onTuple_mul, mul_inv_cancel_left]
-
-/-- Row z and column t of the field for a fixed Q. In particular, the
-quotient appearing in the indicator sends z to t. -/
-theorem entry (z t : Tuple V s) :
-    ClassField.field s (element S W) (weight S W) (Q,z,t) =
-      (1 : ℝ) / (ball S W).card * ∑ l ∈ labels S W Q,
-        (1 / ((fiber S W Q l).card : ℝ)) *
-        ∑ b ∈ fiber S W Q l, ∑ c ∈ fiber S W Q l,
-          if onTuple s (c.val⁻¹ * b.val) z = t then (1 : ℝ) else 0 := by
-  rw [ClassField.field_apply, mul_sum]
-  rw [← sum_subset (subset_univ (labels S W Q)) ?_]
-  · apply sum_congr rfl
-    intro l _
-    rw [← mul_assoc, mul_sum, ← sum_subset (subset_univ (fiber S W Q l)) ?_]
-    · apply sum_congr rfl
-      intro b hb
-      rw [mul_sum, ← sum_subset (subset_univ (fiber S W Q l)) ?_]
-      · apply sum_congr rfl
-        intro c hc
-        rw [fiber_mass, weight_eq, weight_eq, if_pos (mem_filter.mp hb).2,
-          if_pos (mem_filter.mp hc).2]
-        unfold element
-        by_cases he : onTuple s b.val z = onTuple s c.val t
-        · rw [if_pos he, if_pos ((quotient_iff S W b c z t).mpr he),
-            mul_one, mul_div_mul_right _ _ (unit_ne S W), ← mul_div_assoc, mul_one]
-        · rw [if_neg he, if_neg (mt (quotient_iff S W b c z t).mp he), mul_zero]
-      · intro c hc he
-        have h : images S W m Q c ≠ l := fun heq => he (mem_filter.mpr ⟨hc,heq⟩)
-        simp [weight_eq, h]
-    · intro b hb he
-      have h : images S W m Q b ≠ l := fun heq => he (mem_filter.mpr ⟨hb,heq⟩)
-      simp [weight_eq, h]
-  · intro l _ hl
-    apply sum_eq_zero
-    intro b hb
-    have h : images S W m Q b ≠ l := fun heq => hl (mem_image.mpr ⟨b,hb,heq⟩)
-    simp [weight_eq, h]
-
 end
 end RestrictionCount
 
@@ -1247,11 +1162,6 @@ theorem choices (D J i s : ℕ) (L η α : ℝ) (hL : 1 ≤ L) (ha : 0 < α)
   · have hsr : (⌊α * D / L⌋₊ : ℝ) ≤ s := Nat.cast_le.mpr hs
     have hfloor := (div_lt_iff₀ hLp).mp (Nat.lt_floor_add_one (α * D / L))
     linarith only [hfloor,mul_le_mul_of_nonneg_right hsr hLp.le,hA,hL]
-
-theorem ceil_choices (L : ℝ) (hL : 1 ≤ L) :
-    100000 * L ≤ (⌈100000 * L⌉₊ : ℝ) ∧
-      (⌈100000 * L⌉₊ : ℝ) ≤ 100000 * L + 1 :=
-  ⟨Nat.le_ceil _, (Nat.ceil_lt_add_one (by linarith)).le⟩
 
 end BlockNumbers
 
@@ -1363,7 +1273,6 @@ theorem spectral (σ : Equiv.Perm V → ℝ) (hinv : ∀ g, σ g⁻¹ = σ g)
     _ = _ := by rw [← mul_sum, ← mul_assoc, ← sq]
 
 end Accuracy
-
 
 
 end
@@ -1594,23 +1503,7 @@ theorem frob_trace (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A
     (∑ z, ∑ t, field s a u (Q,z,t)^2) ≤ ∑ z, field s a u (Q,z,z) :=
   sum_le_sum fun z _ => row_sq_le_diag s a u hu h1 Q z
 
-theorem trace_le (s : ℕ) (a : A → Equiv.Perm V) (u : Layer V m → L → A → ℝ)
-    (hu : ∀ Q l b, 0 ≤ u Q l b) (h1 : ∀ Q, ∑ l, ∑ b, u Q l b = 1)
-    (Q : Layer V m) :
-    (∑ z, field s a u (Q,z,z)) ≤ ((Fintype.card V).descFactorial s : ℝ) := by
-  calc
-    _ ≤ ∑ _z : Tuple V s, (1 : ℝ) := by
-      apply sum_le_sum
-      intro z _
-      rw [← row s a u hu h1 Q z]
-      exact single_le_sum (f := fun t => field s a u (Q,z,t))
-        (fun t _ => nonneg s a u hu Q z t) (mem_univ z)
-    _ = _ := by
-      rw [sum_const, card_univ, nsmul_eq_mul, mul_one, Fintype.card_embedding_eq,
-        Fintype.card_fin]
-
 end ClassField
-
 
 
 end

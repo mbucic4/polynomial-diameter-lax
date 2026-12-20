@@ -126,31 +126,6 @@ theorem reduce_words (hS : Subgroup.closure (S : Set (Perm V)) = ⊤)
   have h := WordBall.mul_mem hc (expand_word (hA _ hu))
   rwa [mul_inv_cancel_left,add_comm] at h
 
-/-- Uniform word-ball version for an arbitrary bound on alternating groups. -/
-theorem reduce_uniform (hS : Subgroup.closure (S : Set (Perm V)) = ⊤)
-    (hA : ∀ T : Finset (Perm V), Subgroup.closure (T : Set (Perm V)) = alternatingGroup V →
-      ∀ a ∈ alternatingGroup V, a ∈ ball (T ∪ T⁻¹) W)
-    (g : Perm V) : g ∈ ball (S ∪ S⁻¹) (3*W+1) :=
-  reduce_words hS (hA _ (generate hS)) g
-
-/-- List version, allowing the user to supply any real bound. -/
-theorem reduce_lists {B : ℝ} (hS : Subgroup.closure (S : Set (Perm V)) = ⊤)
-    (hA : ∀ T : Finset (Perm V), Subgroup.closure (T : Set (Perm V)) = alternatingGroup V →
-      ∀ a ∈ alternatingGroup V, ∃ w : List (Perm V),
-        (∀ x ∈ w, x ∈ T ∨ x⁻¹ ∈ T) ∧ (w.length:ℝ) ≤ B ∧ w.prod = a)
-    (g : Perm V) : ∃ w : List (Perm V), (∀ x ∈ w, x ∈ S ∨ x⁻¹ ∈ S) ∧
-      (w.length:ℝ) ≤ 3*B+1 ∧ w.prod = g := by
-  have hT := hA _ (generate hS)
-  have he (a : Perm V) (ha : a ∈ alternatingGroup V) :
-      a ∈ ball (evenLetters S ∪ (evenLetters S)⁻¹) ⌊B⌋₊ := by
-    obtain ⟨w,hw,hl,hp⟩ := hT a ha
-    exact mem_ball.mpr ⟨w,fun x hx => by simpa using hw x hx,Nat.le_floor hl,hp⟩
-  obtain ⟨w,hw,hl,hp⟩ := mem_ball.mp (reduce_words hS he g)
-  obtain ⟨u,_,hu,_⟩ := hT 1 (Subgroup.one_mem _)
-  have hb : 0 ≤ B := (Nat.cast_nonneg _).trans hu
-  refine ⟨w,fun x hx => by simpa using hw x hx,?_,hp⟩
-  exact (Nat.cast_le (α := ℝ) |>.mpr hl).trans (by push_cast; linarith only [Nat.floor_le hb])
-
 end HexSym
 
 end
@@ -168,65 +143,6 @@ open Real
 noncomputable section
 
 def stages (L : ℝ) := ⌈4 * log (2+log L)⌉₊
-
-theorem stages_large {L : ℝ} (hL : 1 < L) :
-    2*L < (2:ℝ)^(2^stages L : ℕ) := by
-  have hl := log_pos hL
-  have hp := zero_lt_one.trans hL
-  have h₂ : 1/2 ≤ log 2 := by linarith only [log_two_gt_d9]
-  have ha : (2+log L)^2 ≤ (2:ℝ)^stages L := by
-    rw [← log_le_log_iff (by positivity) (by positivity),log_pow,log_pow,Nat.cast_ofNat]
-    have hn : 0 < log (2+log L) := log_pos (by linarith only [hl])
-    unfold stages
-    linarith only [mul_le_mul (Nat.le_ceil (4*log (2+log L))) h₂
-      (by norm_num) (Nat.cast_nonneg _)]
-  rw [← log_lt_log_iff (by positivity) (by positivity),log_mul (by norm_num) hp.ne',
-      log_pow,Nat.cast_pow,Nat.cast_ofNat]
-  nlinarith only [hl,sq_nonneg (log L),log_two_lt_d9,
-    mul_le_mul ha h₂ (by norm_num) (by positivity)]
-
-theorem quadratic_pair {L : ℝ} (hL : 1 < L) (a : ℕ → ℝ)
-    (ha : 1/L ≤ a 0) (hu : ∀ i, i ≤ stages L → a i ≤ 1) :
-    ∃ i, i < stages L ∧ 1/L ≤ a i ∧ a (i+1) ≤ 2*L*(a i)^2 := by
-  have hp := zero_lt_one.trans hL
-  by_contra! hf
-  have hg (i : ℕ) (hi : i ≤ stages L) : (2:ℝ)^(2^i : ℕ) ≤ 2*L*a i := by
-    induction i with
-    | zero =>
-      norm_num only [pow_zero,pow_one]
-      linarith only [(div_le_iff₀ hp).mp ha]
-    | succ i ih =>
-      have h := ih (by omega)
-      have hu' : (2:ℝ) ≤ 2*L*a i :=
-        (le_self_pow₀ (by norm_num : (1:ℝ) ≤ 2) (by positivity : (2:ℕ)^i ≠ 0)).trans h
-      have h1 : 1/L ≤ a i := (div_le_iff₀ hp).mpr (by linarith only [hu'])
-      rw [pow_succ 2 i,pow_mul]
-      calc
-        _ ≤ (2*L*a i)^2 := pow_le_pow_left₀ (by positivity) h _
-        _ = 2*L*(2*L*(a i)^2) := by ring
-        _ ≤ _ := mul_le_mul_of_nonneg_left (hf i hi h1).le (by positivity)
-  exact (stages_large hL).not_ge ((hg _ le_rfl).trans
-    (mul_le_of_le_one_right (by positivity) (hu _ le_rfl)))
-
-theorem two_times {L : ℝ} {T D : ℕ} (hL : 1 < L) (hD : 1 ≤ D)
-    (hT : (D^2000)^(stages L+1) ≤ T)
-    (h : ℕ → ℝ) (ha : 1/L ≤ h T) (hu : ∀ t, 0 < t → h t ≤ 1) :
-    ∃ t s : ℕ, D ≤ s ∧ D^2000*s ≤ t ∧ t ≤ T ∧ 1/L ≤ h t ∧ h s ≤ 2*L*(h t)^2 := by
-  let r := D^2000
-  have hr : 1 ≤ r := one_le_pow₀ hD
-  let f := fun i : ℕ => T / r^i
-  have hl (i : ℕ) (hi : i ≤ stages L) : D ≤ f i := by
-    unfold f
-    apply (Nat.le_div_iff_mul_le (pow_pos hr _)).mpr
-    have hh : D ≤ r := le_self_pow₀ hD (by decide : 2000 ≠ 0)
-    exact (Nat.mul_le_mul_right _ hh).trans ((pow_succ' r i).symm.le.trans
-      ((Nat.pow_le_pow_right hr (Nat.succ_le_succ hi)).trans hT))
-  obtain ⟨i,hi,hi',hj⟩ := quadratic_pair hL (fun i => h (f i))
-    (by simpa only [f,pow_zero,Nat.div_one] using ha) (fun i h' => hu _ (hD.trans (hl i h')))
-  refine ⟨f i,f (i+1),hl _ hi,?_,Nat.div_le_self _ _,hi',hj⟩
-  change r * (T / r^(i+1)) ≤ T / r^i
-  rw [pow_succ,← Nat.div_div_eq_div_mul]
-  exact Nat.mul_div_le _ _
 
 end
 end Hexagon
@@ -310,7 +226,6 @@ theorem assemble [Nonempty V] {ξ ν : Prob V}
 
 end
 end Hexagon.Batch
-
 
 
 end
@@ -423,7 +338,6 @@ end
 end Hexagon.Block
 
 
-
 end
 
 -- HexBlockMove.lean
@@ -526,7 +440,6 @@ theorem transfer (S : Scheme V) {r : ℝ} (hm : ∀ x, S.marginal x ≤ r)
 
 end
 end Hexagon.Block
-
 
 
 end
@@ -652,7 +565,6 @@ end
 end Hexagon.Factor
 
 
-
 end
 
 -- HexFactorMass.lean
@@ -711,7 +623,6 @@ lemma scalar (s t a b : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) :
 
 end
 end Hexagon.Factor
-
 
 
 end

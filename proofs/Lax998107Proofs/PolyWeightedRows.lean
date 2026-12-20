@@ -339,7 +339,7 @@ noncomputable section
 
 
 namespace Variable
-open Complement InvariantEntries RestrictedQuotient Conjugation
+open _root_.Lax998107Proofs.Complement InvariantEntries RestrictedQuotient Conjugation
 
 variable {V : Type} [Fintype V] [DecidableEq V] {i s : ℕ}
   (P : Tuple V i) (g w : Perm V) (v : Row V s)
@@ -444,7 +444,7 @@ noncomputable section
 
 
 namespace Variable
-open Complement RestrictedQuotient
+open _root_.Lax998107Proofs.Complement RestrictedQuotient
 
 variable {V : Type} [Fintype V] [DecidableEq V] {i s : ℕ}
   (P : Tuple V i) (v : Row V s) (w : Perm V) (H : Finset V)
@@ -1025,8 +1025,6 @@ lemma minimum : 9/10 ≤ 1-depth r := by
   linarith only [(arithmetic h.big).2.2.1]
 
 lemma bs : beta r ≤ 1 := (arithmetic h.big).2.2.2.2
-
-lemma scale_up : 1 ≤ n^((1:ℝ)/10000) := Real.one_le_rpow h.large.le (by norm_num)
 
 lemma up {i : ℝ} (hi : i ≤ r*k) : i ≤ n^((1:ℝ)/10000) := by
   have h₁ := mul_pos h.rk h.kk

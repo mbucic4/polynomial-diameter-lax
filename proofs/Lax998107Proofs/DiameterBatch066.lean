@@ -1337,13 +1337,6 @@ theorem extend_general {m : ℕ} (hd : 0 ≤ δ) (h : PrefixBound k p δ)
     exact extend_one hd (ih (fun j hj hjl => hr j hj (Nat.le_succ_of_le hjl)))
       (hr _ (Nat.lt_succ_of_le hkl) le_rfl)
 
-theorem extend (hd : 0 ≤ δ) (h : PrefixBound i p δ)
-    (hr : ∀ t, 1 ≤ t → t ≤ s → RowBound i t p δ) :
-    PrefixBound (i+s) p δ := by
-  apply extend_general hd h _ (by omega)
-  intro l hl hl'
-  exact ⟨i,l-i,by omega,by omega,hr _ (by omega) (by omega)⟩
-
 end
 end PolyDiam.ManyStep
 

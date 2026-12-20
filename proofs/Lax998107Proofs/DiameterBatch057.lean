@@ -9,7 +9,7 @@ section
 
 /-! # Lemma 9 from a two-point witness and the actual word ball -/
 namespace HexPrefix
-open Real Finset Equiv Law LowDegree Complement WordBall Eleven Five Hexagon Hexagon.Anchor
+open Real Finset Equiv Law LowDegree _root_.Lax998107Proofs.Complement WordBall Eleven Five Hexagon Hexagon.Anchor
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
     {R i : ℕ} {P : Tuple V i} {α η T : ℝ}
@@ -139,7 +139,7 @@ end
 end HexPrefix
 
 namespace HexPrefix
-open Real Finset Equiv Law LowDegree Complement WordBall Eleven Five Hexagon Hexagon.Anchor
+open Real Finset Equiv Law LowDegree _root_.Lax998107Proofs.Complement WordBall Eleven Five Hexagon Hexagon.Anchor
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
     {R i : ℕ} {P : Tuple V i} {α η T : ℝ}
@@ -264,7 +264,7 @@ section
 
 /-! # The two entries after uniform relabelling -/
 namespace HexPrefix
-open Real Equiv LowDegree Finset Law Complement
+open Real Equiv LowDegree Finset Law _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {m i : ℕ}
     {Y : Finset V} (D : Extend V) (μ : Prob V)

@@ -82,7 +82,6 @@ end
 end Hexagon.Block
 
 
-
 end
 
 -- HexBlockTarget.lean
@@ -192,7 +191,6 @@ end
 end Hexagon.Block
 
 
-
 end
 
 -- HexCutGraph.lean
@@ -298,7 +296,6 @@ theorem many_sites (u : Fin ℓ → V) (z x : V) (J : Finset (Fin ℓ))
 
 end
 end Hexagon.Start
-
 
 
 end
@@ -439,7 +436,6 @@ theorem regular [Nonempty (Fin ℓ)] (hn : 0 < Fintype.card V)
 
 end
 end Hexagon.Start
-
 
 
 end

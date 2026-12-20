@@ -286,12 +286,6 @@ def map (f : X → Y) [DecidableEq Y] : Mean Y where
   nn _ := sum_nonneg fun x _ => by split; exact p.nn _; exact le_rfl
   total := by rw [sum_comm]; simp [p.total]
 
-theorem map_E [DecidableEq Y] (f : X → Y) (g : Y → ℝ) :
-    (p.map f).E g = p.E (fun x => g (f x)) := by
-  simp only [E,map,sum_mul,ite_mul,zero_mul]
-  rw [sum_comm]
-  simp
-
 end Mean
 
 end
@@ -357,13 +351,6 @@ variable (A : Record V R X i)
 
 def bill (r : R) (S : Tuple V i) : ℝ :=
   if A.pool r S then (A.scale r)⁻¹ else 0
-
-omit [Fintype V] in
-lemma bill_nn (r : R) (S : Tuple V i) : 0 ≤ A.bill r S := by
-  unfold bill
-  split
-  · exact inv_nonneg.mpr (A.pos _).le
-  exact le_rfl
 
 def row (r : R) (g : Perm V) (P : Tuple V i) (v : Row V s) : Row V s :=
   fun z => (A.inner r).E fun x => A.weight r x (onTuple i g P) *
@@ -825,10 +812,6 @@ lemma bill_eq (r : R) (P : Tuple V i) : A.data.bill r P = tile (A.U r) P := by
 /-- The same c,c' are used in both factors of the quadratic form. -/
 def both (f : R → X → X → ℝ) :=
   A.outer.E fun r => (A.inner r).E fun x => (A.inner r).E fun y => f r x y
-
-omit [Fintype V] [DecidableEq V] in
-lemma both_const (c : ℝ) : A.both (fun _ _ _ => c) = c := by
-  simp only [both,Mean.const]
 
 omit [Fintype V] [DecidableEq V] in
 lemma both_mono {a b : R → X → X → ℝ} (h : ∀ r x y, a r x y ≤ b r x y) :

@@ -38,20 +38,6 @@ def GainExp (S : Finset (Perm V)) (W : ℕ) (δ c : ℝ) : Prop :=
     Small S (12*R) ∨
       exponent S R * (1 + c * (log (exponent S R) / log n)) ≤ exponent S (19*R)
 
-theorem Gain.toExp (h : Gain S W δ c) (hn : 2 ≤ Fintype.card V) :
-    GainExp S W δ c := by
-  intro R hw ht
-  refine (h R hw ht).imp_right ?_
-  intro hg
-  have hp : (0:ℝ) < (ball S R).card :=
-    Nat.cast_pos.mpr (Finset.card_pos.mpr ⟨1,one_mem S R⟩)
-  have hn' : (1:ℝ) < Fintype.card V := by
-    exact_mod_cast (by omega : 1 < Fintype.card V)
-  have hl := log_le_log (rpow_pos_of_pos hp _) hg
-  rw [log_rpow hp] at hl
-  conv_lhs => rw [mul_comm,exponent,← mul_div_assoc]
-  exact div_le_div_of_nonneg_right hl (log_pos hn').le
-
 /-- Explicit number of steps to small support, for the actual sequence of
 word balls. Neither transitivity nor the existence of a mixing law is used
 again once the one-step alternative is available. -/
@@ -264,63 +250,6 @@ def Induction (V : Type) [Fintype V] [DecidableEq V] (H C : ℝ) : Prop :=
     2/5*log (Fintype.card V) ≤ log Y.card → log Y.card ≤ 999/1000*log (Fintype.card V) →
     (∀ g ∈ P, g⁻¹ ∈ P) → Nine P → H*log Y.card ≤ exponent P 1 →
     Covers P ⌊budget Y.card C⌋₊
-
-theorem lift (hL : 100000000 ≤ log (Fintype.card V))
-    (ha : 100000 ≤ log (log (Fintype.card V))) (hw : 1 ≤ W) (hC : 0 ≤ C)
-    (hc : Child S W H (2/5*log (Fintype.card V))) (ih : Induction V H C) :
-    let n := Fintype.card V
-    ∃ U : ℕ, W ≤ U ∧ log U ≤ log W + log n + 999/1000*C*log n*gain n ∧
-      target n ≤ exponent S U := by
-  intro n
-  obtain ⟨Y,P,hY,hsm,hlo,hcap,hs,hn,he,hcount⟩ := hc
-  let N := Y.card
-  let R := ⌊budget N C⌋₊
-  have hcov : Covers P R := ih Y P hY hsm hlo hcap hs hn he
-  have hl : 0 < log n := by unfold n; linarith only [hL]
-  have hp : 0 < (n:ℝ) := Nat.cast_pos.mpr ((by decide : 0 < 9).trans (hY.trans_lt hsm))
-  have hN : 1 < log N := by
-    change 2/5*log (Fintype.card V) ≤ log N at hlo
-    linarith only [hlo,hL]
-  have hupper : log N ≤ log n :=
-    log_le_log (Nat.cast_pos.mpr ((by decide : 0 < 9).trans_le hY)) (Nat.cast_le.mpr hsm.le)
-  have hg : gain N ≤ gain n :=
-    log_le_log (by have := log_pos hN; positivity : 0 < 2+log (log N))
-      (add_le_add_right (log_le_log (zero_lt_one.trans hN) hupper) _)
-  have hg₀ : 0 < gain N := lt_of_lt_of_le (by norm_num : (0:ℝ) < 1/2)
-    (gain_lower (le_trans (by decide) hY))
-  have hR : 1 ≤ R := by
-    apply Nat.le_floor
-    rw [Nat.cast_one,budget,one_le_exp_iff]
-    exact mul_nonneg (mul_nonneg hC (zero_lt_one.trans hN).le) hg₀.le
-  have hRp : 0 < (R:ℝ) := Nat.cast_pos.mpr hR
-  have hlog : log R ≤ 999/1000*C*log n*gain n := by
-    have hh : log R ≤ C*log N*gain N :=
-      (log_le_iff_le_exp hRp).mpr (Nat.floor_le (exp_pos _).le)
-    refine hh.trans ?_
-    rw [show (999:ℝ)/1000*C*log n = C*(999/1000*log n) by ring]
-    exact mul_le_mul (mul_le_mul_of_nonneg_left hcap hC) hg hg₀.le
-      (mul_nonneg hC (by positivity))
-  refine ⟨2*W*R,(by omega : W ≤ 2*W).trans (Nat.le_mul_of_pos_right _ hR),?_,?_⟩
-  · have hw' : 0 < (W:ℝ) := Nat.cast_pos.mpr hw
-    rw [Nat.cast_mul,Nat.cast_mul,Nat.cast_ofNat,log_mul (by positivity) hRp.ne',
-      log_mul (by norm_num) hw'.ne']
-    have h₂ : log 2 ≤ log n := by
-      change 100000000 ≤ log n at hL
-      linarith only [hL,log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)]
-    linarith only [hlog,h₂]
-  · have hu := log_le_sub_one_of_pos (by positivity : 0 < log n/100)
-    rw [log_div hl.ne' (by norm_num)] at hu
-    have hll : 19*log (log n) ≤ log N := by
-      change 100000000 ≤ log n at hL
-      change 2/5*log n ≤ log N at hlo
-      linarith only [hu,hL,hlo,log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 100)]
-    have hbig : 2/10000*log n ≤ log N := by
-      change 2/5*log n ≤ log N at hlo
-      linarith only [hl,hlo]
-    refine le_trans ?_ ((jump n N _ hL hY hll (hcount R hcov)).2 hbig)
-    rw [target,rpow_def_of_pos hp,exp_le_exp,← mul_one_div]
-    exact mul_le_mul_of_nonneg_left
-      (one_div_le_one_div_of_le (by norm_num) (by unfold n; linarith only [ha])) hl.le
 
 end Hexagon.Middle
 

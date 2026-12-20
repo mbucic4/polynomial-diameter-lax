@@ -76,19 +76,6 @@ open Real
 theorem first_range {H : ℝ} (hH : 10^30 ≤ H) : First H (10^28) :=
   Early.first hH Early.fast
 
-theorem volume_from_laws {H c A : ℝ} (hH : exp (exp 100000) ≤ H) (hc : 0 < c) (ha : 0 ≤ A)
-    (init : Initial H A) (p : Prefix c) :
-    Volume H (10000*(A+10^28+10^28+finalCost c)) 0 := by
-  have hbig : (10 : ℝ)^30 ≤ exp 100000 := calc
-    _ = (1000 : ℝ)^10 := by norm_num
-    _ ≤ exp 10000 ^ 10 := pow_le_pow_left₀ (by norm_num)
-      (le_trans (by norm_num) (add_one_le_exp 10000)) _
-    _ = _ := by rw [← exp_nat_mul]; norm_num
-  have hf : First H (10^28) :=
-    first_range (by linarith only [hbig,add_one_le_exp (exp 100000),hH])
-  intro V _ _ S n hn h R hr ht
-  exact volume (B:=10^28) hH hc ha (by norm_num) init hf p S hn h R hr ht
-
 end Hexagon.Induct
 
 end
@@ -103,7 +90,7 @@ second moment of the endpoint distribution. The number of permutations
 used in all the paths together is independent of the degree.
 -/
 namespace Hexagon.Route.Path
-open Anchor Equiv Finset Law LowDegree Complement
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}

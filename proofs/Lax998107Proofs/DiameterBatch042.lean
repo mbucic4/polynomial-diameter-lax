@@ -728,7 +728,6 @@ end
 end Hexagon.Start
 
 
-
 end
 
 -- HexStartWalk.lean
@@ -889,7 +888,6 @@ theorem expands_of_contract (p : Prob V)
 
 end
 end Hexagon.Start
-
 
 
 end

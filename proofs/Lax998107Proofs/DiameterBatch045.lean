@@ -119,7 +119,7 @@ At a shared vertex of two paths, at most one colour is unavailable.
 The colours are drawn independently only once, for the entire construction.
 -/
 namespace Hexagon.Route
-open Anchor Equiv Finset Law LowDegree Complement
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 abbrev Shade := Fin 50000
 abbrev Colour := Bool × Shade
@@ -278,15 +278,13 @@ end
 end Hexagon.Route
 
 
-
-
 /-! # Integrating a continuation over the exposed arrows
 
 The same expectation can score a terminal vertex, the total
 surviving mass, and two paths with a common terminal vertex.
 -/
 namespace Hexagon.Route.Path
-open Anchor Equiv Finset Law LowDegree Complement Twelve
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement Twelve
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
 
@@ -900,23 +898,6 @@ private theorem sufficiently_large {A : ℝ} (ha : 1 ≤ A) :
   have h : L ≤ log n := (le_log_iff_exp_le (Nat.cast_pos.mpr (by omega))).mpr
     (Nat.ceil_le.mp hexp)
   exact ⟨hn,(max_le_iff.mp h).1,max_le_iff.mp (max_le_iff.mp h).2⟩
-
-/-- Lemma 15. A polynomial power has at least C √(n log n) fixed points. -/
-theorem lemma_fifteen {C : ℝ} (hc : 1 ≤ C) :
-    ∃ B d : ℕ, 1 ≤ B ∧ ∀ {X : Type} [Fintype X] [DecidableEq X],
-      let n := Fintype.card X
-      d ≤ n → ∀ a : Perm X, ∃ Q : ℕ, 1 ≤ Q ∧ Q ≤ n^B ∧
-        C*√(n*log n) ≤ (((a^Q).supportᶜ).card:ℝ) := by
-  have ha : 1 ≤ C^2 := one_le_pow₀ hc
-  obtain ⟨R,d,hr,hs,h⟩ := sufficiently_large ha
-  refine ⟨R,d,by omega,?_⟩
-  intro X _ _ n hn a
-  obtain ⟨hn,hl,h₁,h₂⟩ := h n hn
-  obtain ⟨T,ht,he,hu,_⟩ := threshold (by omega : 0 < n) ha hl h₁ h₂
-  obtain ⟨Q,hp,hq,hf⟩ := large_fixed a hr hs hn hl ht he hu
-  refine ⟨Q,hp,hq,le_trans ?_ hf⟩
-  apply le_of_sq_le_sq _ ((exp_pos _).trans_le ht).le
-  rw [mul_pow,sq_sqrt (mul_nonneg (Nat.cast_nonneg _) (by linarith only [hl])),he,mul_assoc]
 
 /-- The intermediate cycle law. The auxiliary upper bound on the order
 in the definition of CycleInput is unnecessary. -/

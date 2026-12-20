@@ -106,7 +106,6 @@ end
 end Hexagon.Start
 
 
-
 end
 
 -- HexLastDecay.lean
@@ -257,7 +256,7 @@ While the first path is held fixed, the second earns an extra payoff
 for reaching the terminal vertex of the first. The extra term for
 hitting its vertex set decays geometrically. -/
 namespace Hexagon.Route.Path
-open Anchor Equiv Finset Law LowDegree Complement
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
@@ -791,7 +790,7 @@ section
 
 /-! # Detecting large conditional loss by one large restriction class -/
 namespace HexPrefix
-open Real Finset Equiv Law LowDegree Complement WordBall Eleven Five
+open Real Finset Equiv Law LowDegree _root_.Lax998107Proofs.Complement WordBall Eleven Five
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {p : Prob V} {S : Finset (Perm V)}
     {R i : ℕ} {P : Tuple V i} {α : ℝ}
@@ -949,7 +948,7 @@ Right multiplication by a transposition switches any two possible
 next points without changing the preceding tuple.
 -/
 namespace HexPrefix
-open Real Finset Equiv Law LowDegree Complement
+open Real Finset Equiv Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {k i m : ℕ}
 
@@ -966,10 +965,6 @@ lemma first_set (X : Tuple V k) (j : Fin k) :
     exact ⟨Fin.castLE j.isLt.le i,i.isLt,rfl⟩
   · rintro ⟨i,h,rfl⟩
     exact ⟨⟨i.val,h⟩,rfl⟩
-
-omit [Fintype V] in
-lemma pre_card (X : Tuple V k) (j : Fin k) : (pre X j).card = j.val := by
-  rw [← first_set,card_image_of_injective _ (first X j).injective,card_univ,Fintype.card_fin]
 
 lemma size_pos (hk : k ≤ Fintype.card V) : 0 < size V k := by
   have h : Nonempty (Tuple V k) := Function.Embedding.nonempty_of_card_le

@@ -270,7 +270,6 @@ end
 end Hexagon.Start
 
 
-
 end
 
 -- HexCutMarginal.lean
@@ -369,56 +368,6 @@ theorem omitted_bound (E : Finset (Tuple V r)) (i : Fin k ↪ Fin r)
 
 end
 end Hexagon.Start
-
-
-
-end
-
--- HexImpossible.lean
-section
-
-/-! # Excluding a law after removal of small rotations
-
-At most 128^(d²) labels are needed in dimension ≤ d. When the
-number of labels is small, delete repeated prefixes. Otherwise
-take the small-ball exponent p = floor(d²/(64000 log n)).
--/
-namespace Hexagon
-open RotationWord HexRotation Finset Twenty Module Real
-open scoped RealInnerProductSpace
-variable {J E : Type*} [Fintype J] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] {A : Action J E} {w : J → ℝ}
-    {n D d p : ℕ} {h u t : ℝ}
-
-theorem label_lower (b : Budget n D u) (hd : finrank ℝ E ≤ d)
-    (h41 : Relations A D (error D)) (hu : ‖t‖ ≤ u)
-    (hh : Hyp w (fun a => t • A.step a) D p (u^2)) :
-    ((offset (u^2) p+(D:ℝ)/2)/(offset (u^2) p+1))^p ≤ ((128^(d^2):ℕ):ℝ) := by
-  obtain ⟨c,hc⟩ := HexRotation.classes A hd h41
-  let f (q : Fin D → J) : {v : List J // v.length ≤ D} := ⟨readWord D q, by simp⟩
-  have aux (q s : Fin D → J) (he : c (f q) = c (f s)) :
-      ‖t • A.shift (readWord D q) - t • A.shift (readWord D s)‖ ≤ 1 := by
-    rw [← smul_sub,norm_smul]
-    refine (mul_le_mul hu (hc _ _ he).2 (norm_nonneg _) b.pos.le).trans ?_
-    exact (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right
-      (by norm_num : (2:ℝ) ≤ 4) (error_nonneg _)) b.pos.le).trans b.error_small
-  have h := encoding_card hh (fun _ => by simp [readWord,Action.shift])
-    (A.predictable t D) univ (fun q => c (f q)) (fun _ _ => mem_univ _)
-    (fun q s _ _ => aux q s)
-  simpa only [card_univ,Fintype.card_fin] using h
-
-theorem spread_impossible (b : Budget n D u) (hl : 0 < log n)
-    (h₀ : 1/log n ≤ h) (hr : (d:ℝ) ≤ 2/h)
-    (hd : finrank ℝ E ≤ d) (hx : 1 ≤ (d:ℝ)*(h/2)*u)
-    (m : Spread A w D d u (h/2) (4*log n*h^2)) (h41 : Relations A D (error D)) :
-    False := by
-  rcases multiplicity b hl h₀ hr with hc|⟨p,hp,hu,hp',hc⟩
-  · exact small_impossible A w b hd hc hx m.nn m.total m.jump m.mean m.variance h41
-  obtain ⟨t,ht,he⟩ := rescale b.large hx
-  have ha := label_lower b hd h41 ht (m.normalized b hp hp' ht he)
-  exact (pow_lt_pow_left₀ (b.high_ratio hu) b.pos.le (by omega : p ≠ 0)).not_ge (ha.trans hc)
-
-end Hexagon
 
 
 end
@@ -1014,77 +963,6 @@ end Hexagon.Pairing
 
 end
 
--- HexLastFirstChild.lean
-section
-
-/-! # Induction in the first range
-
-The large child already crosses the final threshold, leaving no
-further induction. A smaller child can pay for another application.
--/
-namespace Hexagon.Induct
-open Real Equiv WordBall Diameter Sixteen Middle
-variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
-    {W : ℕ} {H C : ℝ}
-
-theorem first_child (h : Frame S) (hw : 1 ≤ W) (hC : 0 ≤ C)
-    (hc : Child S W H (19*log (log (Fintype.card V)))) (ih : Recurse V H C) :
-    let n := Fintype.card V
-    ∃ U : ℕ, W ≤ U ∧ 4*(mark n:ℝ) ≤ exponent S U ∧
-      ((log U ≤ log W + log n + (2/10000)*C*log n*gain n) ∨
-       (log U ≤ log W + log n + (999/1000)*C*log n*gain n ∧
-         Middle.target n ≤ exponent S U)) := by
-  intro n
-  obtain ⟨Y,P,hY,hsm,hlo,hcap,hs,hn,he,hcount⟩ := hc
-  let N := Y.card
-  let R := ⌊budget N C⌋₊
-  have hcov : Covers P R := ih Y P hY hsm hs hn he
-  have hl : 0 < log n := h.pos
-  have hp : 0 < (n:ℝ) := Nat.cast_pos.mpr ((by decide : 0 < 9).trans (hY.trans_lt hsm))
-  have ha : 100000 ≤ log (log n) := h.logs
-  change 19*log (log n) ≤ log N at hlo
-  have hN : 1 < log N := by linarith only [hlo,ha]
-  have hupper : log N ≤ log n :=
-    log_le_log (Nat.cast_pos.mpr ((by decide : 0 < 9).trans_le hY)) (Nat.cast_le.mpr hsm.le)
-  have hg : gain N ≤ gain n :=
-    log_le_log (by have := log_pos hN; positivity : 0 < 2+log (log N))
-      (add_le_add_right (log_le_log (zero_lt_one.trans hN) hupper) _)
-  have hg₀ : 0 < gain N := lt_of_lt_of_le (by norm_num : (0:ℝ) < 1/2)
-    (gain_lower (le_trans (by decide) hY))
-  have hR : 1 ≤ R := by
-    apply Nat.le_floor
-    rw [Nat.cast_one,budget,one_le_exp_iff]
-    exact mul_nonneg (mul_nonneg hC (zero_lt_one.trans hN).le) hg₀.le
-  have hRp : 0 < (R:ℝ) := Nat.cast_pos.mpr hR
-  have hlog (a : ℝ) (hb : log N ≤ a*log n) :
-      log (2*W*R:ℕ) ≤ log W + log n + a*C*log n*gain n := by
-    have hh : log R ≤ C*log N*gain N :=
-      (log_le_iff_le_exp hRp).mpr (Nat.floor_le (exp_pos _).le)
-    have hu : log R ≤ a*C*log n*gain n := by
-      refine hh.trans ?_
-      rw [show a*C*log n = C*(a*log n) by ring]
-      exact mul_le_mul (mul_le_mul_of_nonneg_left hb hC) hg hg₀.le
-        (mul_nonneg hC ((zero_lt_one.trans hN).le.trans hb))
-    have hw' : 0 < (W:ℝ) := Nat.cast_pos.mpr hw
-    rw [Nat.cast_mul,Nat.cast_mul,Nat.cast_ofNat,log_mul (by positivity) hRp.ne',
-      log_mul (by norm_num) hw'.ne']
-    have h₂ : log 2 ≤ log n := by
-      linarith only [show 100000000 ≤ log n from h.large,log_two_lt_d9]
-    linarith only [hu,h₂]
-  have hj := jump n N _ h.large hY hlo (hcount R hcov)
-  refine ⟨2*W*R,(by omega : W ≤ 2*W).trans (Nat.le_mul_of_pos_right _ hR),hj.1,?_⟩
-  rcases le_total (log N) (2/10000*log n) with hb|hb
-  · exact Or.inl (hlog _ hb)
-  right
-  refine ⟨hlog _ hcap,le_trans ?_ (hj.2 hb)⟩
-  rw [Middle.target,rpow_def_of_pos hp,exp_le_exp,← mul_one_div]
-  exact mul_le_mul_of_nonneg_left
-    (one_div_le_one_div_of_le (by norm_num) (by linarith only [ha])) hl.le
-
-end Hexagon.Induct
-
-end
-
 -- HexLastFresh.lean
 section
 
@@ -1095,7 +973,7 @@ under every relabelling fixing the endpoints. Intersecting two
 exposures just multiplies their indicators.
 -/
 namespace Hexagon.Route
-open Anchor Equiv Finset Law LowDegree Complement
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
@@ -1331,27 +1209,6 @@ theorem gain_from_counts (h : Frame S) (hd : 1/log (log (Fintype.card V)) ≤ δ
     exact centralizer_gain (by omega : 0 < n) hL hT (Sixteen.exp_upper S R hn)
       (show x*log n = log T from div_mul_cancel₀ _ hl.ne') rfl hb hm hg
 
-theorem finish (h : Frame S) (hw : 1 ≤ W) (hc : 0 < c₀)
-    (hT : Middle.target (Fintype.card V) ≤ exponent S W) (hr : Sixteen.Ready S W (mark (Fintype.card V)))
-    (p : Prefix c₀) : Covers S (reach (Fintype.card V) W (cost (coefficient c₀))) := by
-  let n := Fintype.card V
-  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) h.degree)
-  have hL : 100000000 ≤ log n := h.large
-  have ha : 2 ≤ log (log n) := by linarith only [show 100000 ≤ log (log n) from h.logs]
-  have ht : (n:ℝ)^(1/log (log n)) ≤ exponent S W := by
-    rw [rpow_def_of_pos hn,mul_one_div]
-    exact hT
-  have hd := one_div_le_one_div_of_le (by norm_num : (0:ℝ) < 2) ha
-  have hg := gain_from_counts h le_rfl (counts_of_input h le_rfl (p S h W hw hT hr))
-  have hu := of_gain_exp h.symm h.nine h.degree hw (coefficient_pos hc)
-    (by positivity : 0 < (1:ℝ)/log (log n)) hd ht hg
-  rw [one_div_one_div] at hu
-  refine hu.mono (Nat.floor_mono ?_)
-  apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-  apply exp_le_exp.mpr
-  apply mul_le_mul_of_nonneg_left _ (mul_nonneg (cost_pos (coefficient_pos hc)).le h.pos.le)
-  exact log_le_log (by linarith only [ha]) (le_add_of_nonneg_left (by norm_num))
-
 end Hexagon.Induct
 
 end
@@ -1377,14 +1234,6 @@ def prob {I : Type} [Fintype I] (w : I → ℝ) (f : I → Perm V)
   total := by
     rw [sum_comm]
     simpa using ht
-
-theorem prob_E {I : Type} [Fintype I] (w : I → ℝ) (f : I → Perm V)
-    (hn : ∀ i, 0 ≤ w i) (ht : ∑ i, w i = 1) (F : Perm V → ℝ) :
-    (prob w f hn ht).E F = ∑ i, w i * F (f i) := by
-  unfold Prob.E prob
-  simp only [sum_mul]
-  rw [sum_comm]
-  simp [ite_mul]
 
 theorem prob_mem {I : Type} [Fintype I] (w : I → ℝ) (f : I → Perm V)
     (hn : ∀ i, 0 ≤ w i) (ht : ∑ i, w i = 1) (g : Perm V) (hg : (prob w f hn ht).w g ≠ 0) :

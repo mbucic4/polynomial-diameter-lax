@@ -257,43 +257,6 @@ theorem scene (F : Frame S) (hR : 1 ≤ R) (ht : Middle.target (Fintype.card V) 
   rw [he] at hi
   exact Anchor.seven S F R hR ht hr hs i hi
 
-/-- In fact at least two thirds of the tuples have the required image size. -/
-theorem proposition_four (F : Frame S) (hR : 1 ≤ R)
-    (ht : Middle.target (Fintype.card V) ≤ T)
-    (he : η = (log T/log (Fintype.card V))/100000000) (hT : T = exponent S R)
-    (hk : k = ⌊(1-η)*T⌋₊)
-    (hs : ¬ Small S (12*R)) (hr : Sixteen.Ready S R (mark (Fintype.card V)))
-    (hv : ((ball S (9*R)).card:ℝ) < ((ball S R).card:ℝ)^(1+growth*η)) :
-    ∃ A : Finset (Tuple V k), 2*Fintype.card (Tuple V k) ≤ 3*A.card ∧
-      ∀ P ∈ A, (Fintype.card V:ℝ)^((1-η)*k) ≤ (imagesOf S (3*R) P).card := by
-  have H := scene F hR ht he hT hs hr hv
-  have hn := zero_lt_one.trans H.hn
-  have hu : T ≤ exp (log (Fintype.card V)) := by rw [exp_log hn]; exact H.upper
-  obtain ⟨ht',hη,hh,hk',hkt⟩ := parameters F.large F.logs ht hu he hk
-  obtain ⟨ν,hν,hprod⟩ := H.product hr hkt
-  let A := univ.filter (fun P : Tuple V k =>
-    (Fintype.card V:ℝ)^((1-η)*k) ≤ (imagesOf S (3*R) P).card)
-  refine ⟨A,?_,fun _ h => (mem_filter.mp h).2⟩
-  let d := η*k*log (Fintype.card V)
-  have hd : 0 < d := mul_pos (mul_pos hη (by linarith only [hk',ht'])) F.pos
-  have he' (P : Tuple V k) (hP : P ∈ univ \ A) : d ≤ deficit S (3*R) P := by
-    have hi := (mem_sdiff.mp hP).2
-    simp only [A,mem_filter,mem_univ,true_and,not_le,rpow_def_of_pos hn] at hi
-    have hu' := (log_lt_iff_lt_exp (image_pos _ _ _)).mpr hi
-    unfold d deficit
-    linarith only [hu']
-  have hb := (sum_le_sum he').trans ((sum_le_sum_of_subset_of_nonneg (subset_univ _)
-    (fun X _ _ => deficit_nn S (3*R) X)).trans
-      (total_deficit H.hn hη ht' hh hkt hk' hν hprod))
-  rw [sum_const,nsmul_eq_mul,card_sdiff_of_subset (subset_univ _),card_univ,
-    Nat.cast_sub (card_le_univ A)] at hb
-  change (size V k - A.card)*d ≤ size V k * (d/3) at hb
-  have h : 2*size V k ≤ 3*A.card := by
-    apply le_of_mul_le_mul_right _ hd
-    linarith only [hb]
-  unfold size at h
-  exact_mod_cast h
-
 /-- All that remains of the orbit argument here is the implication on
 the prefixes already carrying one of the laws of Lemma 7. -/
 def OrbitSource : Prop :=

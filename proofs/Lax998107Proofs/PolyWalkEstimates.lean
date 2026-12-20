@@ -990,9 +990,6 @@ lemma large : 100000000 ≤ log n := by
 lemma span : 100000000 ≤ spanTime n :=
   s.degree.trans (le_self_pow₀ (by have := s.lower; omega) (by decide))
 
-lemma span_upper : n ≤ spanTime n :=
-  le_self_pow₀ (by have := s.lower; omega) (by decide)
-
 lemma p_lower : 1 ≤ power r := by
   have hl := s.high
   unfold power

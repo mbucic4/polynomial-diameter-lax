@@ -583,7 +583,7 @@ The statement producing the two laws is independent of Lemma 4. The
 second law has a pointwise upper bound, uniform over all permutations.
 -/
 namespace Five
-open Finset WordBall LowDegree Law Complement
+open Finset WordBall LowDegree Law _root_.Lax998107Proofs.Complement
 noncomputable section
 universe u
 
@@ -610,424 +610,9 @@ lemma n_of_log (n : ℕ) (hL : 100000000 ≤ Real.log n) : 100000000 ≤ n := by
   have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr (lt_of_lt_of_le (by decide) (Sixteen.two_le n hL))
   exact_mod_cast (show (100000000:ℝ) ≤ n by linarith only [hL,Real.log_le_sub_one_of_pos hn])
 
-theorem seven_from_cut (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hns : NoSmall S (2*W))
-    (hN : max (2*N₀) ⌈Real.exp 100000000⌉₊ ≤ Fintype.card V)
-    (hk : ((j+6:ℕ):ℝ) ≤ Real.log (Fintype.card V)^3)
-    (p : Prob V) (hp : Strong p (j+6)) (E : Finset (Tuple V (j+7)))
-    (he : 0 < E.card) (hd : 2*E.card ≤ Fintype.card (Tuple V (j+7)))
-    (hb : boundary (blend p (ballLaw S W)) E ≤
-      (Real.log (Fintype.card V)^120)⁻¹ * E.card) :
-    ∃ (x : Tuple V j) (σ ν : Prob ↥(outside x)), N₀ ≤ Fintype.card ↥(outside x) ∧
-      RelationData (sectionAt E x) σ ν ∧
-      ∀ b, ν.w b * (ball S W).card ≤ 4*(Fintype.card (Tuple V j):ℝ) := by
-  let n := Fintype.card V
-  let r := (Real.log n^120)⁻¹
-  obtain ⟨hL,hj,hjn,hn₀,hε,hr,hu,hsize⟩ := sizes n j N₀ hN hk
-  have hn := n_of_log n hL
-  obtain ⟨x,hx,hfrac,hp',hq'⟩ := choose_section p (ballLaw S W) E hjn he hd
-    hr hu hε (hp j (by omega)) hb
-  have hb' : 0 < 10*r*((sectionAt E x).card:ℝ) :=
-    mul_pos (mul_pos (by norm_num) hr) (Nat.cast_pos.mpr hx)
-  obtain ⟨a,σ,_,_,ha,hσ⟩ := return_fibre E x p hb' hp'
-  obtain ⟨b,ν,hbmem,hmb,hbν,hν⟩ := return_fibre E x (ballLaw S W) hb' hq'
-  have hbb : b ∈ ball S W := by
-    by_contra hh
-    exact hbmem (by simp [ballLaw,hh])
-  obtain ⟨hsep,hatom⟩ := anchor_ball hs hj (by unfold n at hn; omega) hns hbb hbν hmb
-  have hcost : 4*(10*r*((sectionAt E x).card:ℝ)) ≤
-      (Real.log (Fintype.card ↥(outside x)))^(-50:ℝ)*(sectionAt E x).card := by
-    rw [Complement.card,← mul_assoc]
-    refine mul_le_mul_of_nonneg_right ?_ (Nat.cast_nonneg _)
-    change 100*r ≤ (Real.log (n-j : ℕ))^(-50:ℝ) at hsize
-    change 0 < r at hr
-    exact le_trans (by linarith only [hr] : 4*(10*r) ≤ 100*r) hsize
-  refine ⟨x,σ,ν,?_,⟨hx,hfrac,anchor_close hp hn ha,hσ.trans hcost,hν.trans hcost,hsep⟩,hatom⟩
-  rw [Complement.card]
-  exact hn₀
-
-theorem expansion (h4 : SevenPointBound.{u} N₀ C)
-    (hs : ∀ g ∈ S, g⁻¹ ∈ S) (hns : NoSmall S (2*W))
-    (hN : max (2*N₀) ⌈Real.exp 100000000⌉₊ ≤ Fintype.card V)
-    (hk : ((j+6:ℕ):ℝ) ≤ Real.log (Fintype.card V)^3)
-    (ht : ((j+6:ℕ):ℝ)+((C+1:ℕ):ℝ)*Real.log (Fintype.card V) ≤ exponent S W)
-    (p : Prob V) (hp : Strong p (j+6)) (E : Finset (Tuple V (j+7)))
-    (hd : 2*E.card ≤ Fintype.card (Tuple V (j+7))) :
-    (Real.log (Fintype.card V)^120)⁻¹ * E.card ≤ boundary (blend p (ballLaw S W)) E := by
-  by_contra! hb
-  have he : 0 < E.card := by
-    by_contra! hz
-    rw [Nat.eq_zero_of_le_zero hz,Nat.cast_zero,mul_zero] at hb
-    exact hb.not_ge (boundary_nonneg _ _)
-  obtain ⟨x,σ,ν,hn,hd',hu⟩ := seven_from_cut hs hns hN hk p hp E he hd hb.le
-  obtain ⟨b,ha⟩ := h4 hn _ _ _ hd'
-  obtain ⟨hL,hj,_⟩ := sizes _ _ _ hN hk
-  exact size_contradiction S W j C x hL hj ht _ ha (hu b)
-
 end
 end Five
 
-
-end
-
--- Extension.lean
-section
-
-/-! # The one-point extension
-
-Failure to mix yields an explicit counterexample to the seven-point
-bound on the complement of a prefix. The reduction does not assume
-transitivity of the original generating set. -/
-namespace Five
-open WordBall Sixteen Law Finset LowDegree Complement
-universe u
-variable {V : Type u} [Fintype V] [DecidableEq V] {W k j N₀ C : ℕ}
-  {S : Finset (Equiv.Perm V)}
-
-set_option exponentiation.threshold 512 in
-theorem mix_from_boundary (p : Prob V)
-    (hL : 100000000 ≤ Real.log (Fintype.card V))
-    (hk : (k:ℝ) ≤ Real.log (Fintype.card V)^3)
-    (hp : p.Supported S ⌊(W:ℝ)*Real.log (Fintype.card V)^10⌋₊)
-    (hb : ∀ E : Finset (Tuple V (k+1)), 2*E.card ≤ Fintype.card (Tuple V (k+1)) →
-      (Real.log (Fintype.card V)^120)⁻¹ * E.card ≤ boundary (blend p (ballLaw S W)) E) :
-    Mix S ⌊(W:ℝ)*Real.log (Fintype.card V)^300⌋₊ (k+1) := by
-  have h1 : 1 ≤ Real.log (Fintype.card V) := by linarith only [hL]
-  have hW : W ≤ ⌊(W:ℝ)*Real.log (Fintype.card V)^10⌋₊ :=
-    Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg W) (one_le_pow₀ h1))
-  have hq : (ballLaw S W).Supported S ⌊(W:ℝ)*Real.log (Fintype.card V)^10⌋₊ := by
-    intro g hg
-    apply ball_mono hW
-    by_contra he
-    exact hg (by simp [ballLaw,he])
-  have hpos : 0 < Real.log (Fintype.card V) := zero_lt_one.trans_le h1
-  exact walk_mix _ hL (by rw [Nat.cast_add,Nat.cast_one]; exact add_le_add_left hk _)
-    (blend_support hp hq) (gap _ _ (by positivity) hb)
-
-set_option exponentiation.threshold 512 in
-theorem failure_to_seven (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hns : NoSmall S (2*W))
-    (hn : max (2*N₀) ⌈Real.exp 100000000⌉₊ ≤ Fintype.card V)
-    (hk : ((j+6:ℕ):ℝ) ≤ Real.log (Fintype.card V)^3)
-    (ht : ((j+6:ℕ):ℝ)+((C+1:ℕ):ℝ)*Real.log (Fintype.card V) ≤ exponent S W)
-    (hm : Mix S W (j+6))
-    (hfail : ¬ Mix S ⌊(W:ℝ)*Real.log (Fintype.card V)^300⌋₊ (j+7)) :
-    ∃ (x : Tuple V j) (E : Finset (Tuple ↥(outside x) 7)) (σ ν : Prob ↥(outside x)),
-      N₀ ≤ Fintype.card ↥(outside x) ∧ RelationData E σ ν ∧
-      ∀ h, ν.w h < (Fintype.card ↥(outside x):ℝ)^(-(C:ℝ)*Real.log (Fintype.card ↥(outside x))) := by
-  obtain ⟨hL,hj,hroom,_⟩ := sizes _ _ _ hn hk
-  obtain ⟨p,hp,ha⟩ := amplify_five hs hL hk (by omega) hm
-  have hcut := mt (mix_from_boundary p hL hk hp) hfail
-  push Not at hcut
-  obtain ⟨E,hd,hb⟩ := hcut
-  have he : 0 < E.card := by
-    by_contra! hz
-    rw [Nat.eq_zero_of_le_zero hz,Nat.cast_zero,mul_zero] at hb
-    exact hb.not_ge (boundary_nonneg _ _)
-  obtain ⟨x,σ,ν,hn',hd',hu⟩ := seven_from_cut hs hns hn hk p ha E he hd hb.le
-  refine ⟨x,_,σ,ν,hn',hd',fun h => lt_of_not_ge ?_⟩
-  exact fun hge => size_contradiction S W j C x hL hj ht _ hge (hu h)
-
-end Five
-
-end
-
--- PropositionFive.lean
-section
-
-/-!
-# Proposition 5. Extend a mixing law by one point
-
-We use the seven-point bound of Lemma 4 as an explicit hypothesis.
-The extension itself does not require the group to be 9-transitive.
--/
-namespace WordBall
-open Five Sixteen Finset LowDegree
-universe u
-variable {N₀ C W k : ℕ} {V : Type u} [Fintype V] [DecidableEq V]
-    {S : Finset (Equiv.Perm V)}
-
-set_option exponentiation.threshold 512 in
-theorem extend_mixing_of_four (h4 : SevenPointBound.{u} N₀ C)
-    (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hn : max (2*N₀) ⌈Real.exp 100000000⌉₊ ≤ Fintype.card V)
-    (hk : 6 ≤ k) (hu : (k:ℝ) ≤ Real.log (Fintype.card V)^3)
-    (ht : (k:ℝ)+((C+1:ℕ):ℝ)*Real.log (Fintype.card V) ≤ exponent S W)
-    (hm : Mix S W k) (hns : NoSmall S (2*W)) :
-    Mix S ⌊(W:ℝ)*Real.log (Fintype.card V)^300⌋₊ (k+1) := by
-  obtain ⟨j,rfl⟩ : ∃ j, k = j+6 := ⟨k-6,by omega⟩
-  by_contra hfail
-  obtain ⟨x,E,σ,ν,hx,hrel,hlow⟩ := failure_to_seven hs hns hn hu ht hm hfail
-  obtain ⟨h,hh⟩ := h4 hx E σ ν hrel
-  exact (hlow h).not_ge hh
-
-theorem one_more_of_four (h4 : SevenPointBound.{u} N₀ C) :
-    OneMorePoint.{u} (max (2*N₀) ⌈Real.exp 100000000⌉₊) (C+1) := by
-  intro X _ _ P hs _ _ hn R l _ hl hu ht hm hns
-  exact extend_mixing_of_four h4 hs hn hl hu ht hm hns
-
-/-- The cardinality assumption in the manuscript, written before taking logs. -/
-theorem exponent_from_size (hn : 2 ≤ Fintype.card V) {t : ℝ}
-    (h : (Fintype.card V:ℝ)^t ≤ (ball S W).card) : t ≤ exponent S W := by
-  have hp : (1:ℝ) < Fintype.card V := by exact_mod_cast (by omega : 1 < Fintype.card V)
-  have hn' : 0 < (Fintype.card V:ℝ) := zero_lt_one.trans hp
-  have hl := Real.log_le_log (Real.rpow_pos_of_pos hn' t) h
-  rw [Real.log_rpow hn'] at hl
-  exact (le_div_iff₀ (Real.log_pos hp)).mpr hl
-
-set_option exponentiation.threshold 512 in
-theorem proposition_five_of_four (h4 : SevenPointBound.{u} N₀ C)
-    (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hn : max (2*N₀) ⌈Real.exp 100000000⌉₊ ≤ Fintype.card V)
-    (hk : 6 ≤ k) (hu : (k:ℝ) ≤ Real.log (Fintype.card V)^3)
-    (hm : Mix S W k)
-    (hsize : (Fintype.card V:ℝ)^((k:ℝ)+((C+1:ℕ):ℝ)*Real.log (Fintype.card V)) ≤
-      (ball S W).card) :
-    (∃ a ∈ ball S (4*W), a ≠ 1 ∧ 100*a.support.card ≤ 51*Fintype.card V) ∨
-    Mix S ⌊(W:ℝ)*Real.log (Fintype.card V)^300⌋₊ (k+1) := by
-  by_cases hns : NoSmall S (2*W)
-  · have hn' : 2 ≤ Fintype.card V := by
-      have he := Nat.ceil_le.mp (max_le_iff.mp hn).2
-      exact_mod_cast (show (2:ℝ) ≤ Fintype.card V by
-        linarith only [he,Real.add_one_le_exp 100000000])
-    exact Or.inr (extend_mixing_of_four h4 hs hn hk hu (exponent_from_size hn' hsize) hm hns)
-  · left
-    unfold NoSmall at hns
-    push Not at hns
-    obtain ⟨a,ha,hne,hc⟩ := hns
-    rw [show 4*W = 2*(2*W) by omega]
-    refine ⟨a,ha,hne,?_⟩
-    rwa [show a.support = univ.filter (fun x => a x ≠ x) by ext; simp]
-
-end WordBall
-
-end
-
--- DirectNums.lean
-section
-
-/-!
-# The numerical one-point estimate for long prefixes
-
-In the range k ≥ 32000 log n the contraction from averaging over a
-larger set of labels already gives a negligible exceptional mass.
-The support hypothesis alone allows us to take F = ⌊n/2⌋.
--/
-namespace Five
-open Real WordBall
-
-private lemma direct_rate {n m i F : ℕ} {T : ℝ}
-    (hn : (1000:ℝ) ≤ n) (hi : 100*(i:ℝ) ≤ n)
-    (hF : 2*(F:ℝ) ≤ n) (hm : (m:ℝ) ≤ T-1) :
-    (((F-i:ℕ):ℝ)+1)/(((n-i:ℕ):ℝ)-1) + (n:ℝ)^((m:ℝ)-T) + 1/10 ≤ (9/10:ℝ)^2 := by
-  have hin : i ≤ n := Nat.cast_le.mp (show (i:ℝ) ≤ n by linarith only [hn,hi])
-  have hfrac : (((F-i:ℕ):ℝ)+1)/(((n-i:ℕ):ℝ)-1) ≤ 3/5 := by
-    rw [Nat.cast_sub hin]
-    apply (div_le_iff₀ (by linarith only [hn,hi] : 0 < (n:ℝ)-i-1)).mpr
-    have hle : ((F-i:ℕ):ℝ) ≤ F := Nat.cast_le.mpr (Nat.sub_le _ _)
-    linarith only [hle,hF,hi,hn]
-  have hpow : (n:ℝ)^((m:ℝ)-T) ≤ 1/100 := by
-    calc
-      _ ≤ (n:ℝ)^(-1:ℝ) :=
-        rpow_le_rpow_of_exponent_le (by linarith only [hn]) (by linarith only [hm])
-      _ ≤ 1/100 := by
-        rw [rpow_neg_one,← one_div]
-        exact one_div_le_one_div_of_le (by norm_num) (by linarith only [hn])
-  linarith only [hfrac,hpow]
-
-private lemma direct_variance {n m i k F : ℕ} {T : ℝ}
-    (hn : (1000:ℝ) ≤ n) (hL : 100000000 ≤ log n)
-    (hk : 32000*log n ≤ k) (hF : 2*(F:ℝ) ≤ n)
-    (hm : (m:ℝ) ≤ T-1) (hmp : 0 < m) (hd : m ≤ 4*(k-2*1+1))
-    (hgap : 32000*log n ≤ ((m-i:ℕ):ℝ)) :
-    (max (2*exp (-10*(k:ℝ))) (LayerNorm.beta m i (k-2)))^2 *
-      ((F:ℝ)+(n:ℝ)^((1:ℝ)+m-T)) ≤ exp (-3*log n)*(1/10)^2 := by
-  have hn' : 0 < n := Nat.cast_pos.mp (show (0:ℝ) < n by linarith only [hn])
-  have hpow : (n:ℝ)^((1:ℝ)+m-T) ≤ 1 :=
-    (rpow_le_rpow_of_exponent_le (by linarith only [hn] : (1:ℝ) ≤ n)
-      (show 1+(m:ℝ)-T ≤ 0 by linarith only [hm])).trans_eq (rpow_zero _)
-  have he := BallBounds.error_sq n m i k 1 (log n) hn' (by linarith only [hL])
-    (by linarith only [hk,hL]) hmp hd hgap (by push_cast; linarith only [hL])
-  rw [pow_one] at he
-  refine (mul_le_mul_of_nonneg_left
-    (show (F:ℝ)+(n:ℝ)^((1:ℝ)+m-T) ≤ n by linarith only [hpow,hF,hn]) (sq_nonneg _)).trans
-    (he.trans ?_)
-  have hb : 100 ≤ exp (1997*log n) := by
-    linarith only [hL,add_one_le_exp (1997*log n)]
-  have h := mul_le_mul_of_nonneg_right hb (exp_pos (-1000*log n + -1000*log n)).le
-  rw [← exp_add,show 1997*log n+(-1000*log n + -1000*log n) = -3*log n by ring] at h
-  rw [sq,← exp_add]
-  linarith only [h]
-
-private lemma direct_tail {n k q : ℕ} (hn : (1000:ℝ) ≤ n) (hk : (k:ℝ) ≤ n)
-    (hq : (q:ℝ) ≤ n) (hq' : 100*log n ≤ (q:ℝ)) :
-    (k:ℝ)*((q:ℝ)*exp (-3*log n) + (9/10:ℝ)^q*sqrt n) ≤ 1/16 := by
-  have hn' : 1 ≤ (n:ℝ) := by linarith only [hn]
-  have hn0 : 0 < (n:ℝ) := by linarith only [hn]
-  have hs : sqrt n ≤ (n:ℝ) := sqrt_le_iff.mpr ⟨hn0.le,by nlinarith only [hn']⟩
-  have hpow : (9/10:ℝ)^q ≤ exp (-3*log n) := by
-    calc
-      _ ≤ exp (-1/10)^q := pow_le_pow_left₀ (by norm_num)
-        (by linarith only [add_one_le_exp (-1/10)]) _
-      _ ≤ _ := by
-        rw [← exp_nat_mul, exp_le_exp]
-        linarith only [hq',log_nonneg hn']
-  calc
-    _ ≤ (n:ℝ)*((n:ℝ)*exp (-3*log n) + exp (-3*log n)*n) := by gcongr
-    _ = 2*exp (log n + log n + -3*log n) := by
-      rw [exp_add,exp_add,exp_log hn0]
-      ring
-    _ ≤ 1/16 := by
-      rw [show log n + log n + -3*log n = -log n by ring,exp_neg,exp_log hn0,
-        ← div_eq_mul_inv,div_le_iff₀ hn0]
-      linarith only [hn]
-
-theorem direct_nums (n k i : ℕ) (T : ℝ) (hL : 100000000 ≤ Real.log n)
-    (hk : 32000*Real.log n ≤ k) (hk' : (k:ℝ) ≤ Real.log n ^ 3)
-    (hT : (k:ℝ) + 33000*Real.log n ≤ T) (hi : i < k+1) :
-    let L := Real.log n
-    let m := k + ⌈32000*L⌉₊
-    let F := n/2
-    let q := ⌈100*L⌉₊
-    (m:ℝ) ≤ 49/100*(n:ℝ) ∧
-      ∃ p δ r : ℝ, 0 < δ ∧ 0 ≤ r ∧
-        (((F-i : ℕ) : ℝ) + 1) / (((n - i : ℕ) : ℝ) - 1) + (n : ℝ)^((m : ℝ) - T) +
-          δ ≤ r^2 ∧
-        (max (2*Real.exp (-10*(k:ℝ))) (LayerNorm.beta m i (k-2)))^2 *
-          ((F:ℝ)+(n:ℝ)^((1:ℝ)+m-T)) ≤ p*δ^2 ∧
-        ((k+1:ℕ):ℝ)*((q:ℝ)*p + r^q*Real.sqrt n) ≤ 1/16 := by
-  intro L m F q
-  have hn0 : 0 < n := Nat.pos_of_ne_zero (by intro h; subst n; norm_num at hL)
-  have hn : (1000:ℝ) ≤ n := by
-    linarith only [hL,log_le_sub_one_of_pos (Nat.cast_pos.mpr hn0 : (0:ℝ) < n)]
-  have hn' : (1:ℝ) ≤ n := by linarith only [hn]
-  have h₀ : 0 < L := by unfold L; linarith only [hL]
-  have hl : 5*L^4 ≤ (n:ℝ) :=
-    (Sixteen.threshold n hL).2.1.trans
-      ((rpow_le_rpow_of_exponent_le hn' (by norm_num : (1:ℝ)/10000 ≤ 1)).trans_eq
-        (rpow_one _))
-  have hk₁ : 100*(k:ℝ) ≤ n := by
-    have h := mul_le_mul_of_nonneg_right (by linarith only [hL] : 20 ≤ log n)
-      (pow_pos h₀ 3).le
-    unfold L at h hl
-    linarith only [hk',h,hl]
-  have hi₁ : 100*(i:ℝ) ≤ n :=
-    (mul_le_mul_of_nonneg_left (Nat.cast_le.mpr (by omega : i ≤ k)) (by norm_num : (0:ℝ) ≤ 100)).trans hk₁
-  have hk₀ : 2 ≤ k := Nat.ofNat_le_cast.mp (show (2:ℝ) ≤ k by linarith only [hL,hk])
-  have hF : 2*(F:ℝ) ≤ n := by exact_mod_cast (show 2*F ≤ n by unfold F; omega)
-  have hmk : m ≤ k+k := Nat.add_le_add_left (Nat.ceil_le.mpr hk) _
-  have hm : (m:ℝ) ≤ T-1 := by
-    unfold m L
-    rw [Nat.cast_add]
-    linarith only [hT,hL,Nat.ceil_lt_add_one (show 0 ≤ 32000*log n by linarith only [hL])]
-  have hgap : 32000*log n ≤ ((m-i:ℕ):ℝ) :=
-    (Nat.le_ceil _).trans (Nat.cast_le.mpr (by unfold m L; omega))
-  have hmk' : (m:ℝ) ≤ k+(k:ℝ) := by exact_mod_cast hmk
-  refine ⟨by linarith only [hmk',hk₁,hn],exp (-3*log n),1/10,9/10,by norm_num,by norm_num,
-    direct_rate hn hi₁ hF hm,direct_variance hn hL hk hF hm ?_ ?_ hgap,?_⟩
-  · unfold m
-    omega
-  · omega
-  · apply direct_tail hn _ _ (Nat.le_ceil _)
-    · push_cast
-      linarith only [hk₁,hn]
-    · linarith only [hk₁,hk,hL,Nat.ceil_lt_add_one
-        (show 0 ≤ 100*log n by linarith only [hL])]
-
-end Five
-
-
-end
-
--- DirectStep.lean
-section
-
-/-! A direct extension for long prefixes using the one-point estimate.
-The original mixing law supplies the symmetric accurate law. The only
-fixed-point bound needed here follows from the small-support hypothesis. -/
-namespace Five
-open Finset WordBall LowDegree Law Law.Prob BoundaryDecay StepBridge Sixteen
-
-set_option exponentiation.threshold 512 in
-private lemma direct_radius (W k : ℕ) (L : ℝ) (hL : 100000000 ≤ L)
-    (hk : (k:ℝ) ≤ L^3) :
-    2*((k+1)*(⌈100*L⌉₊*(W+100*k*W))) ≤ ⌊(W:ℝ)*L^8⌋₊ := by
-  have hp : 1 ≤ L := by linarith only [hL]
-  have hl : 0 < L := zero_lt_one.trans_le hp
-  have hq : (⌈100*L⌉₊:ℝ) ≤ 101*L :=
-    (Nat.ceil_lt_add_one (show 0 ≤ 100*L by positivity)).le.trans (by linarith only [hp])
-  have h₃ := one_le_pow₀ hp (n:=3)
-  have hk' : (k:ℝ)+1 ≤ 2*L^3 := by linarith only [hk,h₃]
-  have hw : (W:ℝ)+100*(k:ℝ)*W ≤ 101*L^3*W := by
-    rw [show (W:ℝ)+100*(k:ℝ)*W = (1+100*(k:ℝ))*W by ring]
-    exact mul_le_mul_of_nonneg_right (by linarith only [hk,h₃]) (Nat.cast_nonneg W)
-  apply Nat.le_floor
-  push_cast
-  calc
-    _ ≤ 2*((2*L^3)*((101*L)*(101*L^3*(W:ℝ)))) :=
-      mul_le_mul_of_nonneg_left (mul_le_mul hk'
-        (mul_le_mul hq hw (by positivity) (by positivity))
-        (by positivity) (by positivity)) (by norm_num)
-    _ = (W:ℝ)*(40804*L^7) := by ring
-    _ ≤ (W:ℝ)*(L*L^7) := by
-      have h : 40804 ≤ L := by linarith only [hL]
-      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h (by positivity))
-        (Nat.cast_nonneg W)
-    _ = (W:ℝ)*L^8 := by ring
-
-variable {V : Type*} [Fintype V] [DecidableEq V] {S : Finset (Equiv.Perm V)} {W k : ℕ}
-
-private lemma half_cap (hns : NoSmall S (2*W)) :
-    ∀ g ∈ ball S (2*W), g ≠ 1 → (fixed g).card ≤ Fintype.card V / 2 := by
-  intro g hg hne
-  have hm := hns g (ball_mono (by omega : 2*W ≤ 2*(2*W)) hg) hne
-  have he := card_filter_add_card_filter_not (s := (univ : Finset V)) (fun x => g x = x)
-  rw [card_univ] at he
-  change 51 * Fintype.card V < 100 * (univ.filter (fun x => ¬ g x = x)).card at hm
-  unfold fixed
-  omega
-
-set_option exponentiation.threshold 512 in
-theorem direct_step (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hL : 100000000 ≤ Real.log (Fintype.card V))
-    (hk : 32000*Real.log (Fintype.card V) ≤ k)
-    (hk' : (k:ℝ) ≤ Real.log (Fintype.card V)^3)
-    (hT : (k:ℝ)+33000*Real.log (Fintype.card V) ≤ exponent S W)
-    (h : Mix S W k) (hns : NoSmall S (2*W)) :
-    Mix S ⌊(W:ℝ)*Real.log (Fintype.card V)^8⌋₊ (k+1) := by
-  let L := Real.log (Fintype.card V)
-  let m := k + ⌈32000*L⌉₊
-  let q := ⌈100*L⌉₊
-  have hk₆ : 6 ≤ k := by
-    exact_mod_cast (show (6:ℝ) ≤ k by linarith only [hL,hk])
-  have hkm : k+1 ≤ m := by
-    have hu : 1 ≤ ⌈32000*L⌉₊ := by
-      exact_mod_cast (show (1:ℝ) ≤ 32000*L by unfold L; linarith only [hL]).trans
-        (Nat.le_ceil (32000*L))
-    unfold m
-    omega
-  have hm : (m:ℝ) ≤ 49/100*(Fintype.card V:ℝ) :=
-    (direct_nums _ k k _ hL hk hk' hT (Nat.lt_succ_self _)).1
-  have hmn : m ≤ Fintype.card V :=
-    Nat.cast_le.mp (show (m:ℝ) ≤ Fintype.card V by
-      linarith only [hm,Nat.cast_nonneg (α:=ℝ) (Fintype.card V)])
-  have hkn : k ≤ Fintype.card V := (Nat.le_succ k).trans (hkm.trans hmn)
-  obtain ⟨σ,hσ,hinv,ha⟩ := bootstrap_mix hs hL hk₆ hkn h
-  have hg : Ten.Good (chunk S W σ q) (k+1) (1/16) := by
-    refine Ten.budget hs (half_cap hns) hkm hm (by omega) hkn hinv ha ?_
-    intro i hi
-    exact (direct_nums _ k i _ hL hk hk' hT hi).2
-  obtain ⟨p,hp,herr⟩ := hg.every (hkm.trans hmn) (by norm_num) (Ten.length_bound hσ W q)
-  have he : p.Err (k+1) (1/8) := by
-    rw [err_iff]
-    intro x
-    have hrow := herr x
-    unfold Ten.dist imageMass at hrow
-    linarith only [hrow]
-  obtain ⟨u,hu,hmix⟩ := Ten.mixing hs hp he
-  exact ⟨u,fun g hg' => ball_mono (direct_radius W k L hL hk') (hu g hg'),hmix⟩
-
-end Five
 
 end
 
@@ -1058,109 +643,6 @@ end Sixteen
 namespace WordBall
 open Sixteen Five
 
-set_option exponentiation.threshold 512 in
-theorem one_more_of_short {n₀ M : ℕ} (h : ShortExtension.{u} n₀ M) :
-    OneMorePoint.{u} (max n₀ ⌈Real.exp 100000000⌉₊) (max M 33000) := by
-  intro V _ _ S hs h9 hn hn' W k hw hk hku hT hm hns
-  obtain ⟨hn₀,he⟩ := max_le_iff.mp hn'
-  have hp : (0:ℝ) < Fintype.card V := Nat.cast_pos.mpr (by omega)
-  have hL : 100000000 ≤ Real.log (Fintype.card V) :=
-    (Real.le_log_iff_exp_le hp).mpr (Nat.ceil_le.mp he)
-  have hl : 0 ≤ Real.log (Fintype.card V) := by linarith only [hL]
-  by_cases hshort : (k:ℝ) < 32000*Real.log (Fintype.card V)
-  · have hu : (M:ℝ) ≤ (max M 33000 : ℕ) := Nat.cast_le.mpr (le_max_left _ _)
-    exact h S hs h9 hn hn₀ W k hw hk hku hshort
-      ((add_le_add_right (mul_le_mul_of_nonneg_right hu hl) _).trans hT) hm hns
-  · have hu : (33000:ℝ) ≤ (max M 33000 : ℕ) := by
-      exact_mod_cast (le_max_right M 33000)
-    obtain ⟨p,hsupp,hmix⟩ := direct_step hs hL (le_of_not_gt hshort) hku
-      ((add_le_add_right (mul_le_mul_of_nonneg_right hu hl) _).trans hT) hm hns
-    have hr : ⌊(W:ℝ)*Real.log (Fintype.card V)^8⌋₊ ≤
-        ⌊(W:ℝ)*Real.log (Fintype.card V)^300⌋₊ :=
-      Nat.floor_mono (mul_le_mul_of_nonneg_left
-        (pow_le_pow_right₀ (by linarith only [hL]) (by decide : 8 ≤ 300)) (Nat.cast_nonneg W))
-    exact ⟨p,fun g hg => ball_mono hr (hsupp g hg),hmix⟩
-
-theorem proposition_sixteen_of_short {n₀ M : ℕ} (h : ShortExtension.{u} n₀ M) :
-    ∃ H A : ℝ, 0 < H ∧ 0 < A ∧
-      ∀ {V : Type u} [Fintype V] [DecidableEq V] (S : Finset (Equiv.Perm V))
-        (R : ℕ), (∀ g ∈ S, g⁻¹ ∈ S) → Nine S → 9 ≤ Fintype.card V → 1 ≤ R →
-        H*Real.log (Fintype.card V) ≤ exponent S R →
-        ∀ g ∈ alternatingGroup V,
-          g ∈ ball S ⌊(R:ℝ)*Real.exp
-            (A*Real.log (Fintype.card V)*Real.log (Real.log (Fintype.card V)))⌋₊ := by
-  exact proposition_sixteen_of_five (one_more_of_short h)
-
-theorem proposition_sixteen_of_four {N₀ C : ℕ} (h4 : SevenPointBound.{u} N₀ C) :
-    ∃ H A : ℝ, 0 < H ∧ 0 < A ∧
-      ∀ {V : Type u} [Fintype V] [DecidableEq V] (S : Finset (Equiv.Perm V))
-        (R : ℕ), (∀ g ∈ S, g⁻¹ ∈ S) → Nine S → 9 ≤ Fintype.card V → 1 ≤ R →
-        H*Real.log (Fintype.card V) ≤ exponent S R →
-        ∀ g ∈ alternatingGroup V,
-          g ∈ ball S ⌊(R:ℝ)*Real.exp
-            (A*Real.log (Fintype.card V)*Real.log (Real.log (Fintype.card V)))⌋₊ := by
-  exact proposition_sixteen_of_five (one_more_of_four h4)
-
-end WordBall
-
-end
-
--- LongFive.lean
-section
-
-/-! # Symmetric difference and the sharper long-prefix conclusion -/
-open Finset LowDegree Law
-open scoped symmDiff
-namespace Five
-variable {V : Type*} [Fintype V] [DecidableEq V] {k : ℕ}
-
-theorem changeSum_eq_card (E : Finset (Tuple V k)) (g : Equiv.Perm V) :
-    changeSum E g = ((E ∆ E.map (onTuple k g).toEmbedding).card : ℝ) := by
-  let f := onTuple k g
-  let D := E ∆ E.map f.toEmbedding
-  have hl (x : Tuple V k) : |bit E x - bit E (f x)| =
-      (if f x ∈ D then (1:ℝ) else 0) := by
-    have hx : f x ∈ E.map f.toEmbedding ↔ x ∈ E := by
-      change f.toEmbedding x ∈ E.map f.toEmbedding ↔ x ∈ E
-      simp
-    unfold D bit
-    simp only [mem_symmDiff,hx]
-    by_cases h : x ∈ E <;> by_cases h' : f x ∈ E <;> simp [h,h']
-  change (∑ x, |bit E x - bit E (f x)|) = (D.card:ℝ)
-  simp_rw [hl]
-  rw [Equiv.sum_comp f (fun x => if x ∈ D then (1:ℝ) else 0)]
-  simp
-
-theorem boundary_eq (p : Prob V) (E : Finset (Tuple V k)) :
-    boundary p E = p.E (fun g => ((E ∆ E.map (onTuple k g).toEmbedding).card : ℝ)) :=
-  congrArg p.E (funext (changeSum_eq_card E))
-
-end Five
-
-namespace WordBall
-open Sixteen
-variable {V : Type*} [Fintype V] [DecidableEq V] {W k : ℕ} {S : Finset (Equiv.Perm V)}
-
-/-- In this range the proof needs no seven-point separation theorem. -/
-theorem proposition_five_long (hs : ∀ g ∈ S, g⁻¹ ∈ S)
-    (hL : 100000000 ≤ Real.log (Fintype.card V))
-    (hk : 32000*Real.log (Fintype.card V) ≤ k)
-    (hu : (k:ℝ) ≤ Real.log (Fintype.card V)^3) (hm : Mix S W k)
-    (hsize : (Fintype.card V:ℝ)^((k:ℝ)+33000*Real.log (Fintype.card V)) ≤
-      (ball S W).card) :
-    (∃ a ∈ ball S (4*W), a ≠ 1 ∧ 100*a.support.card ≤ 51*Fintype.card V) ∨
-    Mix S ⌊(W:ℝ)*Real.log (Fintype.card V)^8⌋₊ (k+1) := by
-  by_cases hns : NoSmall S (2*W)
-  · exact Or.inr (Five.direct_step hs hL hk hu
-      (exponent_from_size (two_le _ hL) hsize) hm hns)
-  · left
-    unfold NoSmall at hns
-    push Not at hns
-    obtain ⟨a,ha,hne,hc⟩ := hns
-    rw [show 4*W = 2*(2*W) by omega]
-    refine ⟨a,ha,hne,?_⟩
-    rwa [show a.support = univ.filter (fun x => a x ≠ x) by ext; simp]
-
 end WordBall
 
 end
@@ -1175,39 +657,6 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 
 def mistakes (g : Equiv.Perm V) (d : V → V) : ℕ :=
   (univ.filter (fun y => d y ≠ g⁻¹ y)).card
-
-/-- Decode the inverse permutation from the predicted labels. Each mistake
-comes from an exceptional point or an incorrect prediction. -/
-theorem decode_counts {m : ℕ} {Z : Type*} [DecidableEq Z]
-    (P : Fin m → V) (F : V → Z) (A : (Fin m → V) → V → Z) (U : Finset V)
-    (hinj : Set.InjOn F {x | x ∉ U}) :
-    ∃ d : (Fin m → V) → V → V, ∀ g : Equiv.Perm V,
-      mistakes g (d (g ∘ P)) ≤
-        U.card + (univ.filter (fun x => F x ≠ A (g ∘ P) (g x))).card := by
-  classical
-  let decode (y : V) (z : Z) : V :=
-    if h : ∃ x, x ∉ U ∧ F x = z then h.choose else y
-  have hdecode (y x : V) (hx : x ∉ U) : decode y (F x) = x := by
-    have h : ∃ t, t ∉ U ∧ F t = F x := ⟨x, hx, rfl⟩
-    unfold decode
-    rw [dif_pos h]
-    exact hinj h.choose_spec.1 hx h.choose_spec.2
-  refine ⟨fun Q y => decode y (A Q y), ?_⟩
-  intro g
-  unfold mistakes
-  refine le_trans ?_ (card_union_le U (univ.filter (fun x => F x ≠ A (g ∘ P) (g x))))
-  refine card_le_card_of_injOn g.symm ?_ g.symm.injective.injOn
-  intro y hy
-  apply mem_union.mpr
-  by_cases hx : g.symm y ∈ U
-  · exact Or.inl hx
-  refine Or.inr (mem_filter.mpr ⟨mem_univ _, ?_⟩)
-  intro h
-  rw [g.apply_symm_apply] at h
-  apply (mem_filter.mp hy).2
-  change decode y (A (g ∘ P) y) = g.symm y
-  rw [← h]
-  exact hdecode y (g.symm y) hx
 
 end Five
 
@@ -1341,74 +790,17 @@ def Predictable (ν : Prob V) (C : ℕ) : Prop :=
     Set.InjOn F {x | x ∉ U} ∧
     (U.card:ℝ) + errors ν P F A ≤ (Fintype.card V:ℝ)/10
 
-/-- A mass of at least one half of useful trials and small mean prediction
-error are sufficient. The trial weights can be unnormalized above this mass. -/
-theorem predictable_of_average {I : Type*} [Fintype I] (w : I → ℝ)
-    (P : I → Fin m → V) (U : I → Finset V) (F : I → V → Fin s → ℕ)
-    (A : I → (Fin m → V) → V → Fin s → ℕ) (H : Finset I)
-    (hn : 0 < Fintype.card V)
-    (hm : (m:ℝ)+1 ≤ (C:ℝ)*Real.log (Fintype.card V))
-    (hw : ∀ i, 0 ≤ w i) (hh : 1/2 ≤ ∑ i ∈ H, w i)
-    (hs : ∀ i ∈ H, 20*(U i).card ≤ Fintype.card V)
-    (hi : ∀ i ∈ H, Set.InjOn (F i) {x | x ∉ U i})
-    (he : (∑ i, w i * errors ν (P i) (F i) (A i)) ≤ (Fintype.card V:ℝ)/50) :
-    Predictable ν C := by
-  let n : ℝ := Fintype.card V
-  have hp : 0 < n := Nat.cast_pos.mpr hn
-  obtain ⟨i,hix,he'⟩ : ∃ i ∈ H, errors ν (P i) (F i) (A i) ≤ n/20 := by
-    by_contra! h
-    have hb : 1/2 * (n/20) ≤ ∑ i, w i * errors ν (P i) (F i) (A i) := by
-      refine (mul_le_mul_of_nonneg_right hh (by positivity : 0 ≤ n/20)).trans ?_
-      rw [sum_mul]
-      refine (sum_le_sum fun i hix => mul_le_mul_of_nonneg_left (h i hix).le (hw i)).trans ?_
-      apply sum_le_sum_of_subset_of_nonneg (subset_univ H)
-      intro i _ _
-      exact mul_nonneg (hw i) (sum_nonneg fun g _ => mul_nonneg (ν.nonneg g) (Nat.cast_nonneg _))
-    change _ ≤ n/50 at he
-    linarith only [hp,hb,he]
-  have hu : 20*((U i).card:ℝ) ≤ n := by unfold n; exact_mod_cast hs i hix
-  refine ⟨m,s,P i,U i,F i,A i,hm,hi i hix,?_⟩
-  change _ ≤ n/10
-  linarith only [hu,he']
-
-theorem atom_of_predictable (hn : 2 ≤ Fintype.card V)
-    (hs : Separated ν) (h : Predictable ν C) :
-    ∃ g, (Fintype.card V:ℝ)^(-(C:ℝ)*Real.log (Fintype.card V)) ≤ ν.w g := by
-  obtain ⟨m,s,P,U,F,A,hm,hi,he⟩ := h
-  obtain ⟨d,hd⟩ := decode_counts P F A U hi
-  refine large_atom hn hm hs P d (le_trans ?_ he)
-  unfold errors
-  conv_rhs => lhs; rw [← ν.E_const (U.card:ℝ)]
-  unfold Prob.E
-  rw [← sum_add_distrib]
-  refine sum_le_sum fun g _ => ?_
-  rw [← mul_add]
-  apply mul_le_mul_of_nonneg_left _ (ν.nonneg g)
-  have hle := (Nat.cast_le (α := ℝ)).mpr (hd g)
-  rw [Nat.cast_add] at hle
-  exact hle
-
 /-- A sufficient hypothesis for the remaining part of Lemma 4. -/
 def LabelConstruction (N₀ C : ℕ) : Prop :=
   ∀ {X : Type u} [Fintype X] [DecidableEq X],
     N₀ ≤ Fintype.card X → ∀ (E : Finset (Tuple X 7)) (σ ν : Prob X),
       RelationData E σ ν → Predictable ν C
 
-theorem seven_of_labels {N₀ C : ℕ} (h : LabelConstruction.{u} N₀ C) :
-    SevenPointBound.{u} (max 2 N₀) C := by
-  intro X _ _ hn E σ ν hd
-  have hs : Separated ν := hd.2.2.2.2.2
-  exact atom_of_predictable (max_le_iff.mp hn).1 hs (h (max_le_iff.mp hn).2 E σ ν hd)
-
 end Five
 
 namespace WordBall
 open Five
 universe u
-theorem one_more_of_labels {N₀ C : ℕ} (h : LabelConstruction.{u} N₀ C) :
-    Sixteen.OneMorePoint.{u} (max (2*max 2 N₀) ⌈Real.exp 100000000⌉₊) (C+1) :=
-  one_more_of_four (seven_of_labels h)
-
 end WordBall
 
 end
@@ -1440,64 +832,8 @@ lemma trials_total (w : J → ℝ) (ht : ∑ j, w j = 1) :
   rw [← Fintype.prod_sum (κ := fun _ : Fin s => J) (fun _ => w)]
   simp only [ht,prod_const_one]
 
-omit [Fintype V] [DecidableEq V] in
-lemma trials_agree (w : J → ℝ) (f : J → V → ℕ) (x y : V) :
-    (∑ a : Fin s → J, if ∀ i, f (a i) x = f (a i) y then trials w a else 0) =
-      (∑ j, if f j x = f j y then w j else 0)^s := by
-  let b (j : J) := if f j x = f j y then w j else 0
-  have hb : (∑ j, if f j x = f j y then w j else 0)^s =
-      ∏ _i : Fin s, ∑ j, b j := by
-    rw [prod_const,card_univ,Fintype.card_fin]
-  rw [hb,Fintype.prod_sum (κ := fun _ : Fin s => J) (fun _ => b)]
-  refine sum_congr rfl fun a _ => ?_
-  unfold trials b
-  rw [Fintype.prod_ite_zero]
-  by_cases ha : ∀ i, f (a i) x = f (a i) y <;> simp only [ha,↓reduceIte]
-
 def separates (U : Finset V) (f : J → V → ℕ) (a : Fin s → J) : Prop :=
   Set.InjOn (fun x i => f (a i) x) {x | x ∉ U}
-
-theorem trials_distinguish (U : Finset V) (w : J → ℝ) (f : J → V → ℕ)
-    (hw : ∀ j, 0 ≤ w j) (ht : ∑ j, w j = 1) (b : ℝ) (hb : 0 ≤ b)
-    (hpair : ∀ x ∉ U, ∀ y ∉ U, x ≠ y →
-      (∑ j, if f j x = f j y then w j else 0) ≤ b) :
-    1 - (Fintype.card V:ℝ)^2 * b^s ≤
-      ∑ a ∈ (univ : Finset (Fin s → J)).filter (separates U f), trials w a := by
-  let cost (z : V × V) (a : Fin s → J) : ℝ :=
-    if z.1 ∉ U ∧ z.2 ∉ U ∧ z.1 ≠ z.2 then
-      if ∀ i, f (a i) z.1 = f (a i) z.2 then trials w a else 0
-    else 0
-  have hc (z : V × V) (a : Fin s → J) : 0 ≤ cost z a := by
-    unfold cost
-    split_ifs <;> first | exact trials_nn w hw a | exact le_rfl
-  have hm (z : V × V) : (∑ a, cost z a) ≤ b^s := by
-    by_cases hz : z.1 ∉ U ∧ z.2 ∉ U ∧ z.1 ≠ z.2
-    · simp only [cost,if_pos hz]
-      rw [trials_agree]
-      apply pow_le_pow_left₀ _ (hpair z.1 hz.1 z.2 hz.2.1 hz.2.2)
-      exact sum_nonneg fun j _ => by split <;> first | exact hw _ | exact le_rfl
-    · simp only [cost,hz,↓reduceIte,sum_const_zero]
-      exact pow_nonneg hb _
-  have ha (a : Fin s → J) :
-      trials w a ≤ (if separates U f a then trials w a else 0) + ∑ z, cost z a := by
-    split
-    · exact le_add_of_nonneg_right (sum_nonneg fun z _ => hc z a)
-    · rename_i h
-      unfold separates Set.InjOn at h
-      push Not at h
-      obtain ⟨x,hx,y,hy,he,hne⟩ := h
-      have hxy : x ∉ U ∧ y ∉ U ∧ x ≠ y := ⟨hx,hy,hne⟩
-      have he' : ∀ i, f (a i) x = f (a i) y := fun i => congrFun he i
-      rw [zero_add]
-      refine le_trans ?_ (single_le_sum (f := fun z => cost z a) (fun z _ => hc z a)
-        (mem_univ (x,y)))
-      unfold cost
-      rw [if_pos hxy,if_pos he']
-  have h := sum_le_sum (s := univ) fun a _ => ha a
-  rw [trials_total w ht,sum_add_distrib,← sum_filter,sum_comm (f := fun a z => cost z a)] at h
-  have hsum := sum_le_sum (s := univ) fun z _ => hm z
-  rw [sum_const,card_univ,Fintype.card_prod,nsmul_eq_mul,Nat.cast_mul,← sq] at hsum
-  linarith only [h,hsum]
 
 theorem logarithmic_trials {n : ℕ} (hn : 2 ≤ n) {κ : ℝ} (hk : κ ≤ 1)
     (hs : 4*Real.log n ≤ κ*(s:ℝ)) : (n:ℝ)^2*(1-κ)^s ≤ 1/2 := by
@@ -1514,23 +850,6 @@ theorem logarithmic_trials {n : ℕ} (hn : 2 ≤ n) {κ : ℝ} (hk : κ ≤ 1)
   nlinarith only [mul_le_mul_of_nonneg_right
     (show (2:ℝ) ≤ (n:ℝ)^2 by nlinarith only [hn']) (sq_nonneg (n:ℝ))]
 
-theorem predictable_of_tests {ν : Prob V} (U : Finset V) (w : J → ℝ) (f : J → V → ℕ)
-    (P : (Fin s → J) → Fin m → V)
-    (A : (Fin s → J) → (Fin m → V) → V → Fin s → ℕ)
-    (hn : 2 ≤ Fintype.card V) (hu : 20*U.card ≤ Fintype.card V)
-    (hw : ∀ j, 0 ≤ w j) (ht : ∑ j, w j = 1)
-    (hm : (m:ℝ)+1 ≤ (C:ℝ)*Real.log (Fintype.card V))
-    (κ : ℝ) (hk : κ ≤ 1) (hs : 4*Real.log (Fintype.card V) ≤ κ*(s:ℝ))
-    (hpair : ∀ x ∉ U, ∀ y ∉ U, x ≠ y → (∑ j, if f j x = f j y then w j else 0) ≤ 1-κ)
-    (he : (∑ a, trials w a * errors ν (P a) (fun x i => f (a i) x) (A a)) ≤
-      (Fintype.card V:ℝ)/50) :
-    Predictable ν C := by
-  refine predictable_of_average (trials w) P (fun _ => U) (fun a x i => f (a i) x) A
-    (univ.filter (separates U f)) (by omega) hm (trials_nn w hw) ?_
-      (fun _ _ => hu) (fun _ h => (mem_filter.mp h).2) he
-  exact le_trans (by linarith only [logarithmic_trials hn hk hs])
-    (trials_distinguish U w f hw ht (1-κ) (sub_nonneg.mpr hk) hpair)
-
 end
 end Five
 
@@ -1545,37 +864,9 @@ open Finset Law LowDegree
 universe u
 variable {V : Type u} [Fintype V] [DecidableEq V] {m s C : ℕ}
 
-private lemma one_le_difference {a b : ℕ} (h : a ≠ b) : 1 ≤ |(a:ℝ) - b| := by
-  rcases lt_or_gt_of_ne h with hl|hl
-  · have hh : (a:ℝ) + 1 ≤ b := by exact_mod_cast (Nat.succ_le_of_lt hl)
-    exact le_trans (by linarith only [hh]) (neg_le_abs _)
-  · have hh : (b:ℝ) + 1 ≤ a := by exact_mod_cast (Nat.succ_le_of_lt hl)
-    exact le_trans (by linarith only [hh]) (le_abs_self _)
-
 def countError (ν : Prob V) (P : Fin m → V) (F : V → Fin s → ℕ)
     (A : (Fin m → V) → V → Fin s → ℕ) : ℝ :=
   ν.E fun g => ∑ x, ∑ i, |(F x i:ℝ) - A (g ∘ P) (g x) i|
-
-theorem errors_le_countError (ν : Prob V) (P : Fin m → V) (F : V → Fin s → ℕ)
-    (A : (Fin m → V) → V → Fin s → ℕ) :
-    errors ν P F A ≤ countError ν P F A := by
-  unfold errors countError Prob.E
-  refine sum_le_sum fun g _ => mul_le_mul_of_nonneg_left ?_ (ν.nonneg g)
-  let T := univ.filter (fun x => F x ≠ A (g ∘ P) (g x))
-  let c (x : V) (i : Fin s) := |(F x i:ℝ) - A (g ∘ P) (g x) i|
-  have hc (x : V) (i : Fin s) : 0 ≤ c x i := abs_nonneg _
-  calc
-    (T.card:ℝ) = ∑ _x ∈ T, (1:ℝ) := by simp
-    _ ≤ ∑ x ∈ T, ∑ i, c x i := by
-      refine sum_le_sum fun x hx => ?_
-      have he : ∃ i, F x i ≠ A (g ∘ P) (g x) i := by
-        by_contra! h
-        exact (mem_filter.mp hx).2 (funext h)
-      obtain ⟨i,hi⟩ := he
-      exact (one_le_difference hi).trans
-        (single_le_sum (f := c x) (fun j _ => hc x j) (mem_univ i))
-    _ ≤ ∑ x, ∑ i, c x i := sum_le_sum_of_subset_of_nonneg (subset_univ _)
-      (fun x _ _ => sum_nonneg fun i _ => hc x i)
 
 /-- For fixed U, one random test f must separate each pair outside U.
 On independent trials the counts can be estimated in total absolute error
@@ -1591,40 +882,16 @@ def HasTests (ν : Prob V) (C : ℕ) : Prop :=
     (∑ a, trials w a * countError ν (P a) (fun x i => f (a i) x) (A a)) ≤
       (Fintype.card V:ℝ)/50
 
-theorem predictable_of_count_tests {ν : Prob V} (hn : 2 ≤ Fintype.card V)
-    (h : HasTests ν C) : Predictable ν C := by
-  obtain ⟨t,s,m,U,w,f,P,A,κ,hu,hw,ht,hm,hk,hs,hpair,he⟩ := h
-  refine predictable_of_tests U w f P A hn hu hw ht hm κ hk hs hpair (le_trans ?_ he)
-  exact sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (errors_le_countError _ _ _ _)
-    (trials_nn w hw a)
-
 def TestConstruction (N₀ C : ℕ) : Prop :=
   ∀ {X : Type u} [Fintype X] [DecidableEq X],
     N₀ ≤ Fintype.card X → ∀ (E : Finset (Tuple X 7)) (σ ν : Prob X),
       RelationData E σ ν → HasTests ν C
-
-theorem seven_of_tests {N₀ C : ℕ} (h : TestConstruction.{u} N₀ C) :
-    SevenPointBound.{u} (max 2 N₀) C := by
-  intro X _ _ hn E σ ν hd
-  obtain ⟨hn',hn₀⟩ := max_le_iff.mp hn
-  exact atom_of_predictable hn' hd.2.2.2.2.2
-    (predictable_of_count_tests hn' (h hn₀ E σ ν hd))
 
 end Five
 
 namespace WordBall
 open Five Sixteen
 universe u
-theorem proposition_sixteen_of_tests {N₀ C : ℕ} (h : TestConstruction.{u} N₀ C) :
-    ∃ H A : ℝ, 0 < H ∧ 0 < A ∧
-      ∀ {V : Type u} [Fintype V] [DecidableEq V] (S : Finset (Equiv.Perm V))
-        (R : ℕ), (∀ g ∈ S, g⁻¹ ∈ S) → Nine S → 9 ≤ Fintype.card V → 1 ≤ R →
-        H*Real.log (Fintype.card V) ≤ exponent S R →
-        ∀ g ∈ alternatingGroup V,
-          g ∈ ball S ⌊(R:ℝ)*Real.exp
-            (A*Real.log (Fintype.card V)*Real.log (Real.log (Fintype.card V)))⌋₊ := by
-  exact proposition_sixteen_of_four (seven_of_tests h)
-
 end WordBall
 
 
@@ -1660,7 +927,6 @@ def words : Prop :=
       w.prod = g
 
 end DiameterSpecification
-
 
 
 end

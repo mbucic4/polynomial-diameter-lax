@@ -510,7 +510,7 @@ open Diameter WordBall Sixteen Hexagon Hexagon.Induct Hexagon.Anchor HexPrefix
 variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
   {R i k : ℕ} {T : ℝ}
 
-open Eleven Five Complement
+open Eleven Five _root_.Lax998107Proofs.Complement
 namespace Plateau
 variable (H : Plateau S R T)
 include H
@@ -1259,7 +1259,7 @@ conjugates of the given element. Keep the positive probability assertion
 from the selection step on short orbits.
 -/
 namespace PolyDiam.ManyStep.Orbit
-open Equiv Finset Real Law LowDegree WordBall Twelve Complement
+open Equiv Finset Real Law LowDegree WordBall Twelve _root_.Lax998107Proofs.Complement
 open Hexagon Hexagon.Anchor Hexagon.Induct Hexagon.Route Hexagon.Route.Path
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V] {n k W R i : ℕ}
@@ -1447,11 +1447,6 @@ theorem sources (h : Start S U) (hw : U ≤ W) (hm : Many S W)
   have hh := encoding_count h.frame.symm hs ha hf H hH' r Y hy hc
   exact ⟨family S W,filter_subset _ _,estimate h.frame hB hH hb' hh,
     fun _ hx => (mem_filter.mp hx).2⟩
-
-theorem abundance : ∃ n₀ : ℕ, Abundance n₀ := by
-  refine ⟨0,?_⟩
-  intro X _ _ S U W k _ h hw hm hk _ _ he _ hs
-  exact sources h hw hm hk he hs
 
 end
 end PolyDiam.ManyStep

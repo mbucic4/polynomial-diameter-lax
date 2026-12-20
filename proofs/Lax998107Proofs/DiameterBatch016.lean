@@ -3,59 +3,6 @@ import Lax998107Proofs.SixMix
 
 namespace Lax998107Proofs
 
--- PropositionSixteen.lean
-section
-
-/-!
-# Proposition 16
-
-The two inputs still needed in this development are stated as hypotheses,
-with a common sufficiently-large-degree threshold and a common upper bound
-on their constants. They are the small-support conclusion of Proposition 3
-and the one-point mixing increase of Proposition 5. No mixing law is assumed
-for the starting ball.
--/
-namespace WordBall
-open Sixteen Finset
-universe u
-
-/-- Proposition 16 conditional on Propositions 3 and 5. The generating
-set is symmetric, as in the convention for word balls throughout. -/
-theorem proposition_sixteen_of_three_five {n₀ M : ℕ}
-    (h3 : SmallSupportBound.{u} n₀ M) (h5 : OneMorePoint.{u} n₀ M) :
-    ∃ H A : ℝ, 0 < H ∧ 0 < A ∧
-      ∀ {V : Type u} [Fintype V] [DecidableEq V] (S : Finset (Equiv.Perm V))
-        (R : ℕ), (∀ g ∈ S, g⁻¹ ∈ S) → Nine S → 9 ≤ Fintype.card V → 1 ≤ R →
-        H*Real.log (Fintype.card V) ≤ exponent S R →
-        ∀ g ∈ alternatingGroup V,
-          g ∈ ball S ⌊(R:ℝ)*Real.exp
-            (A*Real.log (Fintype.card V)*Real.log (Real.log (Fintype.card V)))⌋₊ := by
-  let C : ℝ := M + 10^26
-  let H := Real.exp (Real.exp 100000) + n₀ + C
-  let A := 10^40 + 10000*C
-  have hc : 0 ≤ C := by unfold C; positivity
-  have hH : Real.exp (Real.exp 100000) ≤ H := by unfold H; linarith [Nat.cast_nonneg (α:=ℝ) n₀]
-  have h₀ : (n₀:ℝ) ≤ H := by unfold H; linarith only [Real.exp_pos (Real.exp 100000),hc]
-  have hM : (M:ℝ)+10^21 ≤ H := by
-    unfold H C
-    linarith only [Real.exp_pos (Real.exp 100000),Nat.cast_nonneg (α:=ℝ) n₀]
-  have hA : 10^40 ≤ A := by unfold A; linarith only [hc]
-  have hac : 10000*C ≤ A := by unfold A; linarith
-  refine ⟨H,A,(Real.exp_pos _).trans_le hH,by linarith only [hA],?_⟩
-  intro V _ _ S R hs h9 hn hr ht
-  have entry {E : Type u} [Fintype E] [DecidableEq E] (P : Finset (Equiv.Perm E)) (r : ℕ)
-      (hp : ∀ g ∈ P, g⁻¹ ∈ P) (h9' : Nine P) (hn' : 9 ≤ Fintype.card E)
-      (hr' : 1 ≤ r) (ht' : H*Real.log (Fintype.card E) ≤ exponent P r) :
-      Entry P r C :=
-    entry_from_five h5 hH h₀ hM hp h9' hn' hr' ht' (six_mix hp hn' h9')
-  obtain ⟨X,hx,hcost,hfull⟩ := induction_on_degree hH hA hc hac (fun P r => entry P r)
-    (fun P r w => finish_from_three h3 hH h₀ P r w) S R hs h9 hn hr ht
-  exact fun g hg => ball_mono (log_radius _ X R A hx hr hcost) (hfull g hg)
-
-end WordBall
-
-end
-
 -- CommDefs.lean
 section
 

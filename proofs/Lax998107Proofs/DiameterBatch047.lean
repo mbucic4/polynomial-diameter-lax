@@ -178,7 +178,6 @@ end
 end Hexagon.Start
 
 
-
 end
 
 -- HexCutTrim.lean
@@ -275,7 +274,6 @@ end
 end Hexagon.Start
 
 
-
 end
 
 -- HexDescent.lean
@@ -317,94 +315,6 @@ theorem trace_floor (b : Budget n P u) (hl : 0 < log n) (hh : 1/log n ≤ h)
 variable {J E : Type} [Fintype J] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] {A : Action J E} {w : J → ℝ}
 
-theorem Stage.relations (s : Stage A w n P d u h)
-    (hp : (2:ℝ) ≤ P) (hno : ¬ Middle A n P) : Relations A P (error P) := by
-  have h₁ : 1 ≤ P := by exact_mod_cast (le_trans (by norm_num : (1:ℝ) ≤ 2) hp)
-  have h₂ : 2 ≤ P := by exact_mod_cast hp
-  have hlen : 2*P ≤ (P^10)^10 := by
-    rw [← pow_mul]
-    exact (Nat.mul_le_mul_right _ h₂).trans
-      ((sq P).symm.le.trans (Nat.pow_le_pow_right h₁ (by decide)))
-  have hb : A.PowerBound ((P^10)^10) n (1/(P:ℝ)^800) := by
-    intro v hv
-    obtain ⟨m,hm,hm',hg,ht⟩ := s.powers v hv
-    exact ⟨m,hm,hm',hg.trans (room_le hp (by decide)),ht.trans (room_le hp (by decide))⟩
-  intro v hv hg
-  have hc : gap (A.rot v) 1 < cutoff n := lt_of_not_ge fun hx => hno ⟨v,hv,hx,hg⟩
-  obtain ⟨ha,ht⟩ := A.equation_twenty_eight hb (hv.trans hlen) hc
-  refine (add_le_add ha ht).trans ?_
-  rw [← add_mul,error,← mul_div_assoc,mul_one,div_le_div_iff₀ (by positivity) (by positivity),
-    one_mul]
-  have h4 : 2+2 ≤ (P:ℝ)^2 := (by norm_num : (2:ℝ)+2 ≤ 2^2).trans
-    (pow_le_pow_left₀ (by norm_num) hp _)
-  refine (mul_le_mul_of_nonneg_right h4 (by positivity : 0 ≤ (P:ℝ)^200)).trans ?_
-  rw [← pow_add]
-  exact pow_le_pow_right₀ (by linarith only [hp]) (by decide)
-
-theorem descent {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] {C : Action J F}
-    (drop : RankDrop) (hL : 100000000 ≤ log n)
-    (he : P = n^100000000000) (hu : u = (n:ℝ)^1000000000)
-    (h₁ : 1 ≤ d) (hh : 1/log n ≤ h) (hd : (d:ℝ) ≤ 2/h)
-    (s : Stage C w n P d u h) : False := by
-  by_cases hm : Middle C n P
-  · obtain ⟨U,hU,B,hB⟩ := drop C w hL he hu h₁ hh hd s hm
-    exact descent drop hL he hu h₁ hh hd hB
-  have b := inner_budget ((by decide : 100 ≤ 100000000).trans (Five.n_of_log _ hL)) he hu
-  have hp : (2:ℝ) ≤ P := by linarith only [b.time_large]
-  have hl : 0 < log n := by linarith only [hL]
-  have hh' := (one_div_pos.mpr hl).trans_le hh
-  have m : Spread C w P d u (h/2) (4*log n*h^2) := by
-    refine ⟨s.nn,s.total,s.jump,s.mean.trans (room_le hp (by decide)),?_,?_⟩
-    · exact (le_add_of_nonneg_right (by positivity)).trans s.variance
-    · intro x
-      refine (s.direction x).trans (mul_le_mul_of_nonneg_right ?_ (sq_nonneg _))
-      linarith only [mul_nonneg hl.le (sq_nonneg h)]
-  exact spread_impossible b hl hh hd s.rank (trace_floor b hl hh h₁) m (s.relations hp hm)
-termination_by finrank ℝ F
-decreasing_by exact hU
-
-end Hexagon
-
-
-end
-
--- HexInitial.lean
-section
-
-/-! # The initial compressed law starts the descent -/
-namespace Hexagon
-open RotationWord Module Real
-variable {J E : Type} [Fintype J] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] {A : Action J E} {w : J → ℝ}
-    {n D d : ℕ} {u h : ℝ}
-
-theorem initial_exit (drop : RankDrop) (hL : 100000000 ≤ log n)
-    (he : D = n^1000000000000) (hu : u = (n:ℝ)^1000000000)
-    (h₁ : 1 ≤ d) (hh : 1/log n ≤ h) (hd : (d:ℝ) ≤ 2/h) (hr : finrank ℝ E = d)
-    (m : Spread A w D d u h (2*log n*h^2)) (hb : A.PowerBound (D^10) n (error D)) :
-    False := by
-  let P := n^100000000000
-  have hP : D = P^10 := by rw [he,show P = n^100000000000 from rfl,← pow_mul]
-  have b : Budget n P u := inner_budget
-    ((by decide : 100 ≤ 100000000).trans (Five.n_of_log _ hL)) rfl hu
-  have hp : (2:ℝ) ≤ P := by linarith only [b.time_large]
-  have hl : 0 < log n := by linarith only [hL]
-  have hn : 0 < (n:ℝ) := Nat.cast_pos.mpr ((by decide : 0 < 100).trans_le b.degree)
-  have hs : (2:ℝ)^(finrank ℝ E) ≤ (P:ℝ)^2 := by
-    rw [hr]
-    exact (rank_factor hn hh hl hd).trans
-      (pow_le_pow_left₀ hn.le (Nat.cast_le.mpr b.hD) _)
-  rw [hP] at m hb
-  refine descent (C:=A) (w:=w) (P:=P) drop hL rfl hu h₁ hh hd
-    ⟨hr.le,m.nn,m.total,m.jump,m.mean.trans (reserve hp hs (by decide)),?_,m.direction,?_⟩
-  · have hh' := (one_div_pos.mpr hl).trans_le hh
-    rw [hr]
-    exact le_trans (by linarith only [mul_nonneg (Nat.cast_nonneg (α:=ℝ) d) hh'.le]) m.variance
-  · intro v hv
-    obtain ⟨k,hk,hk',hg,ht⟩ := hb v hv
-    exact ⟨k,hk,hk',hg.trans (reserve hp hs (by decide)),ht.trans (reserve hp hs (by decide))⟩
-
 end Hexagon
 
 
@@ -415,7 +325,7 @@ section
 
 /-! # Conditional bounds for a fresh source -/
 namespace Hexagon.Route
-open Anchor Equiv Finset Law LowDegree Complement
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
@@ -606,7 +516,7 @@ section
 
 /-! # Selecting a single board of short words -/
 namespace Hexagon.Route.Path
-open Anchor Equiv Finset Law LowDegree Complement Twelve
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement Twelve
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
@@ -725,149 +635,7 @@ variable {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
 
 def finalCost (c : ℝ) := Last.cost (Last.coefficient c)
 
-theorem finalCost_large (hc : 0 < c) : 400 ≤ finalCost c := by
-  have h := Last.coefficient_pos hc
-  unfold finalCost Last.cost
-  linarith only [show 0 < (2+Last.coefficient c)/Last.coefficient c by positivity]
-
-theorem first_end (h : Frame S) (hw : 1 ≤ W)
-    (hH : 10^30 ≤ H) (hT : H*log (Fintype.card V) ≤ exponent S W)
-    (hr : Sixteen.Ready S W (base (Fintype.card V))) (hC : 0 ≤ C) (ih : Recurse V H C)
-    (hstop : 4*(mark (Fintype.card V):ℝ) ≤ exponent S W ∨
-      Child S W H (19*log (log (Fintype.card V)))) :
-    let n := Fintype.card V
-    ∃ X : ℕ, W ≤ X ∧ log X ≤ log W + (10^28+9999/10000*C)*log n*gain n ∧
-      (Small S X ∨ (Middle.target n ≤ exponent S X ∧ Sixteen.Ready S X (mark n))) := by
-  intro n
-  have hl : 0 < log n := h.pos
-  have hg : 1 ≤ gain n := gain_large h.large
-  have hpos := zero_le_one.trans hg
-  have hf := mul_le_mul_of_nonneg_left hg hl.le
-  have hc : 0 ≤ C*log n*gain n := by positivity
-  have hex : ∃ U : ℕ, W ≤ U ∧ 4*(mark n:ℝ) ≤ exponent S U ∧
-      ((log U ≤ log W + log n + (2/10000)*C*log n*gain n) ∨
-       (log U ≤ log W + log n + (999/1000)*C*log n*gain n ∧
-         Middle.target n ≤ exponent S U)) := by
-    rcases hstop with ht|hchild
-    · exact ⟨W,le_rfl,ht,Or.inl (by linarith only [hl,hc])⟩
-    · exact first_child h hw hC hchild ih
-  obtain ⟨U,hU,ht,hu⟩ := hex
-  obtain ⟨_,hb,hn,_⟩ := mark_bounds h
-  obtain ⟨R,hR,hrc,he⟩ := up_to_mark h (hw.trans hU) ht (hr.mono hU le_rfl (hb.trans hn))
-  have hWR := hU.trans hR
-  change log R ≤ log U + 10^26*log n at hrc
-  have hlog : log R ≤ log W + (10^28+9999/10000*C)*log n*gain n := by
-    rcases hu with ha|⟨ha,_⟩ <;> linarith only [ha,hrc,hc,hf,hl]
-  rcases he with hs | hready
-  · exact ⟨R,hWR,hlog,Or.inl hs⟩
-  rcases hu with ha|⟨_,ht'⟩
-  swap
-  · exact ⟨R,hWR,hlog,Or.inr ⟨ht'.trans (exp_mono S h.large hR),hready⟩⟩
-  obtain ⟨X,hx,hcost,hx'⟩ := middle_end h (hw.trans hWR) hH
-    (hT.trans (exp_mono S h.large hWR)) hready hC ih
-  change log X ≤ log R + (10^27+999/1000*C)*log n*gain n at hcost
-  exact ⟨X,hWR.trans hx,by linarith only [ha,hrc,hcost,hc,hf,hl],
-    hx'.imp_right fun hh => ⟨hh,hready.mono hx le_rfl hn⟩⟩
-
-theorem after_first (h : Frame S) (hw : 1 ≤ W)
-    (hH : 10^30 ≤ H) (hT : H*log (Fintype.card V) ≤ exponent S W)
-    (hr : Sixteen.Ready S W (base (Fintype.card V))) (hC : 0 ≤ C) (ih : Recurse V H C)
-    (hc : 0 < c) (p : Prefix c)
-    (hstop : Small S W ∨ 4*(mark (Fintype.card V):ℝ) ≤ exponent S W ∨
-      Child S W H (19*log (log (Fintype.card V)))) :
-    Covers S (reach (Fintype.card V) W (10^28+9999/10000*C+finalCost c)) := by
-  rcases hstop with hs | ht
-  · exact h.small hw hs (by linarith only [hC,finalCost_large hc])
-  obtain ⟨R,hR,hlog,he⟩ := first_end h hw hH hT hr hC ih ht
-  refine h.cost hw hR hlog (le_refl _) ?_
-  rcases he with hs|⟨ht,ha⟩
-  · exact h.small (hw.trans hR) hs (finalCost_large hc)
-  · exact finish h (hw.trans hR) hc ht ha p
-
 end
-end Hexagon.Induct
-
-end
-
--- HexLastInduct.lean
-section
-
-/-! # Reducing the volume theorem to the initial, first and last estimates
-
-The induction hypothesis takes a general symmetric generating set of
-a nine-transitive action. Neither the size nor the group closure of
-the alphabets on the smaller sets is used. -/
-namespace Hexagon.Induct
-open Real Equiv WordBall Diameter Sixteen
-
-variable {H A B C c : ℝ}
-
-theorem step (hH : 10^30 ≤ H) (hc : 0 < c) (ha : 0 ≤ A) (hb : 0 ≤ B)
-    (init : Initial H A) (first : First H B) (p : Prefix c)
-    (hC : 0 ≤ C) (hcost : A+B+10^28+finalCost c ≤ C/10000)
-    {V : Type} [Fintype V] [DecidableEq V] {S : Finset (Perm V)}
-    (h : Frame S) (ih : Recurse V H C) {R : ℕ} (hr : 1 ≤ R)
-    (ht : H*log (Fintype.card V) ≤ exponent S R) :
-    Covers S (reach (Fintype.card V) R C) := by
-  let n := Fintype.card V
-  have hl : 0 < log n := h.pos
-  have hg : 1 ≤ gain n := gain_large h.large
-  obtain ⟨W,hw,h₁,hstart⟩ := init S h R hr ht
-  change log W ≤ log R + A*log n at h₁
-  have hW := hr.trans hw
-  rcases hstart with hs|hs
-  · have hlog : log W ≤ log R + A*log n*gain n := h₁.trans
-      (add_le_add_right (le_mul_of_one_le_right (by positivity) hg) _)
-    exact h.cost hr hw hlog (by linarith only [hcost,finalCost_large hc,hb,hC] : A+400 ≤ C)
-      (h.small hW hs le_rfl)
-  obtain ⟨U,hU,h₂,hstop⟩ := first S h W hW (ht.trans (exp_mono S h.large hw)) hs
-  change log U ≤ log W + B*log n at h₂
-  have hlog : log U ≤ log R + (A+B)*log n*gain n := by
-    linarith only [h₁,h₂,le_mul_of_one_le_right
-      (show 0 ≤ (A+B)*log n by positivity) hg]
-  have hbound : A+B+(10^28+9999/10000*C+finalCost c) ≤ C := by
-    linarith only [hcost]
-  have hd := (start_degree n h.large h.logs).2.1
-  exact h.cost hr (hw.trans hU) hlog hbound
-    (after_first h (hW.trans hU) hH (ht.trans (exp_mono S h.large (hw.trans hU)))
-      (hs.mono hU le_rfl hd) hC ih hc p hstop)
-
-theorem all_degrees (hH : exp (exp 100000) ≤ H) (hc : 0 < c) (ha : 0 ≤ A) (hb : 0 ≤ B)
-    (init : Initial H A) (first : First H B) (p : Prefix c)
-    (hC : 0 ≤ C) (hcost : A+B+10^28+finalCost c ≤ C/10000) :
-    ∀ n : ℕ, ∀ {V : Type} [Fintype V] [DecidableEq V] (S : Finset (Perm V)),
-      Fintype.card V = n → (∀ g ∈ S, g⁻¹ ∈ S) → Nine S → 9 ≤ n → ∀ R : ℕ, 1 ≤ R →
-        H*log n ≤ exponent S R → Covers S (reach n R C) := by
-  intro n
-  induction n using Nat.strong_induction_on
-  rename_i n ih
-  intro V _ _ S he hs h9 hn R hr ht
-  subst n
-  obtain ⟨hL,ha',hH',_,_⟩ := start_size _ H _ hn hH ht (exp_upper S R hn)
-  have hbig : 10^16 ≤ Fintype.card V := by
-    have hm : (10:ℝ)^16 ≤ exp 100000 := calc
-      _ ≤ (1000:ℝ)^10 := by norm_num
-      _ ≤ exp 10000 ^ 10 := pow_le_pow_left₀ (by norm_num)
-        (le_trans (by norm_num) (add_one_le_exp 10000)) _
-      _ = exp 100000 := by rw [← exp_nat_mul]; norm_num
-    have hlog := (le_log_iff_exp_le (by linarith only [hL] : 0 < log (Fintype.card V))).mp ha'
-    have hp : (0:ℝ) < Fintype.card V := Nat.cast_pos.mpr (by omega)
-    exact_mod_cast (hm.trans hlog).trans ((log_le_sub_one_of_pos hp).trans (sub_le_self _ zero_le_one))
-  refine step hH' hc ha hb init first p hC hcost ⟨hs,h9,hbig,hL,ha'⟩ ?_ hr ht
-  intro Y P hy hlt hP hy' ht'
-  have hh := ih Y.card hlt P (Fintype.card_coe Y) hP hy' hy 1 le_rfl ht'
-  simpa only [reach,Nat.cast_one,one_mul] using hh
-
-theorem volume (hH : exp (exp 100000) ≤ H) (hc : 0 < c) (ha : 0 ≤ A) (hb : 0 ≤ B)
-    (init : Initial H A) (first : First H B) (p : Prefix c) :
-    Volume H (10000*(A+B+10^28+finalCost c)) 0 := by
-  let C := 10000*(A+B+10^28+finalCost c)
-  have hC : 0 ≤ C := by unfold C; linarith only [ha,hb,finalCost_large hc]
-  have hcost : A+B+10^28+finalCost c ≤ C/10000 := by unfold C; linarith
-  intro V _ _ S n _ h R hr ht
-  exact all_degrees hH hc ha hb init first p hC hcost n S rfl h.symm h.nine
-    (le_trans (by decide) h.degree) R hr ht
-
 end Hexagon.Induct
 
 end
@@ -1114,7 +882,7 @@ section
 
 /-! # Branching estimates for every exposed pair of paths -/
 namespace Hexagon.Route.Path
-open Anchor Equiv Finset Law LowDegree Complement
+open Anchor Equiv Finset Law LowDegree _root_.Lax998107Proofs.Complement
 noncomputable section
 variable {V : Type} [Fintype V] [DecidableEq V]
     {S : Finset (Perm V)} {R i : ℕ} {P : Tuple V i}
@@ -1350,79 +1118,6 @@ lemma rotations_zero (A : Action J E) (v : List J) : (rotations A).shift v = 0 :
 
 variable [FiniteDimensional ℝ E] [Fintype J]
     {n P d : ℕ} {A : Action J E} {w : J → ℝ} {u h : ℝ}
-
-theorem Stage.affine_periods (s : Stage A w n P d u h) (hp : 100 ≤ P) :
-    A.PowerBound ((P^4)^10) n (error (P^4)) := by
-  have hp' : (2:ℝ) ≤ P := by exact_mod_cast (show 2 ≤ P by omega)
-  have hlen : (P^4)^10 ≤ (P^10)^10 :=
-    Nat.pow_le_pow_left (Nat.pow_le_pow_right (by omega) (by decide)) _
-  have he : error (P^4) = 1/(P:ℝ)^800 := by rw [error,Nat.cast_pow,← pow_mul]
-  intro v hv
-  obtain ⟨m,hm,hm',hg,ht⟩ := s.powers v (hv.trans hlen)
-  rw [he]
-  exact ⟨m,hm,hm',hg.trans (room_le hp' (by decide)),ht.trans (room_le hp' (by decide))⟩
-
-theorem Stage.linear_periods (s : Stage A w n P d u h) (hp : 100 ≤ P) :
-    (rotations A).PowerBound ((P^9)^10) n (error (P^9)) := by
-  have hp' : (2:ℝ) ≤ P := by exact_mod_cast (show 2 ≤ P by omega)
-  have hlen : (P^9)^10 ≤ (P^10)^10 :=
-    Nat.pow_le_pow_left (Nat.pow_le_pow_right (by omega) (by decide)) _
-  intro v hv
-  obtain ⟨m,hm,hm',hg,_⟩ := s.powers v (hv.trans hlen)
-  refine ⟨m,hm,hm',?_,by rw [rotations_zero,norm_zero]; exact error_nonneg _⟩
-  rw [error,Nat.cast_pow,← pow_mul]
-  exact hg.trans (room_le hp' (by decide))
-
-theorem Stage.commuting (s : Stage A w n P d u h) (hp : 100 ≤ P)
-    (hn : 2 ≤ n) (hnp : n ≤ P) (v z : List J) (hv : v.length ≤ 4*P) (hz : z.length ≤ 4*P)
-    (hx : gap (A.rot v) 1 ≤ 1/10) (hy : gap (A.rot z) 1 ≤ 1/10) :
-    gap (A.rot v*A.rot z) (A.rot z*A.rot v) ≤ 1/(P:ℝ)^1700 := by
-  have hp' : (2:ℝ) ≤ P := by exact_mod_cast (show 2 ≤ P by omega)
-  have h₁ : (1:ℝ) ≤ P := by linarith only [hp']
-  have hp₁ : 1 ≤ P := by omega
-  have hb : n ≤ P^9 := hnp.trans (le_self_pow₀ hp₁ (by decide))
-  have hlen : 4*P ≤ 2*(P^9)^3 := by
-    have h₂ := Nat.mul_le_mul_right P (show 4 ≤ P by omega)
-    rw [← pow_mul]
-    exact h₂.trans ((sq P).symm.le.trans ((Nat.pow_le_pow_right hp₁ (by decide)).trans
-      (Nat.le_mul_of_pos_left _ (by decide))))
-  have hc := (rotations A).approximate_commute hn hb (s.linear_periods hp) v z
-    (hv.trans hlen) (hz.trans hlen) hx hy
-  rw [comm_gap,Nat.cast_pow,← pow_mul] at hc
-  refine hc.trans ?_
-  rw [div_le_div_iff₀ (by positivity) (by positivity),one_mul]
-  refine (mul_le_mul_of_nonneg_right hp' (by positivity : 0 ≤ (P:ℝ)^1700)).trans ?_
-  rw [← pow_succ']
-  exact pow_le_pow_right₀ h₁ (by decide)
-
-theorem Stage.space (s : Stage A w n P d u h) (geo : Geometry) (b : Budget n P u)
-    (hl : 0 < log n) (hh : 1/log n ≤ h) (hd : (d:ℝ) ≤ 2/h) (hm : Middle A n P) :
-    ∃ (Q : Submodule ℝ E) (c : E), finrank ℝ Q < finrank ℝ E ∧ ‖c‖ ≤ (P:ℝ)^10 ∧
-      (∀ a x, ‖Q.starProjection (A.letter a x) - A.letter a (Q.starProjection x)‖ ≤
-        1/(P:ℝ)^1202 * ‖x‖) ∧
-      ∀ a, ‖(A.step a + A.letter a c - c) -
-        Q.starProjection (A.step a + A.letter a c - c)‖ ≤ 1/(P:ℝ)^16 := by
-  have hp := b.degree.trans b.hD
-  have hn := (by decide : 2 ≤ 100).trans b.degree
-  have hp' : (2:ℝ) ≤ P := by exact_mod_cast hn.trans b.hD
-  have hd' : d ≤ P := by
-    have hh' := (one_div_pos.mpr hl).trans_le hh
-    apply Nat.cast_le (α:=ℝ) |>.mp
-    have ht : 2 ≤ h*u := by
-      have hf := trace_floor (d:=1) b hl hh le_rfl
-      rw [Nat.cast_one,one_mul] at hf
-      linarith only [hf]
-    exact hd.trans ((div_le_iff₀ hh').mpr (by
-      linarith only [ht,mul_le_mul_of_nonneg_left b.to_time hh'.le]))
-  obtain ⟨v,hv,hlo,hhi⟩ := hm
-  have hl' : 2*P ≤ (P^10)^10 := by
-    rw [← pow_mul]
-    exact (Nat.mul_le_mul_right _ (hn.trans b.hD)).trans
-      ((sq P).symm.le.trans (Nat.pow_le_pow_right (by omega) (by decide)))
-  obtain ⟨m,hm,hm',hg,_⟩ := s.powers v (hv.trans hl')
-  exact geo A hp hn b.hD (s.rank.trans hd') (fun a => (s.jump a).trans b.to_time)
-    (s.affine_periods hp) (s.commuting hp hn b.hD) v hv hlo hhi hm hm'
-    (hg.trans (room_le hp' (by decide)))
 
 end
 end Hexagon
